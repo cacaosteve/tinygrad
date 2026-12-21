@@ -1,0 +1,34 @@
+W1218 01:29:24.822119   12016 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.035334 sec
+W1218 01:29:24.837803   12016 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+E1218 01:29:24.839623   12016 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multiwave-lds-address-patterns-20261217/manual-debug-b32-broadcast-fixed-aql/ms-1602EF6719A6/12016_gfx1100_code_object_id_1.out
+case=lds_store_b32_broadcast block=32 bytes=2600
+E1218 01:29:24.852852   12016 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multiwave-lds-address-patterns-20261217/manual-debug-b32-broadcast-fixed-aql/ms-1602EF6719A6/12016_gfx1100_code_object_id_2.out
+E1218 01:29:24.854343   12018 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multiwave-lds-address-patterns-20261217/manual-debug-b32-broadcast-fixed-aql/ms-1602EF6719A6/12016_17262_shader_engine_1_1.att
+E1218 01:29:24.854548   12018 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multiwave-lds-address-patterns-20261217/manual-debug-b32-broadcast-fixed-aql/ms-1602EF6719A6/12016_17262_shader_engine_2_1.att
+E1218 01:29:24.854733   12018 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multiwave-lds-address-patterns-20261217/manual-debug-b32-broadcast-fixed-aql/ms-1602EF6719A6/12016_17262_shader_engine_3_1.att
+E1218 01:29:24.854908   12018 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multiwave-lds-address-patterns-20261217/manual-debug-b32-broadcast-fixed-aql/ms-1602EF6719A6/12016_17262_shader_engine_4_1.att
+E1218 01:29:24.855080   12018 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multiwave-lds-address-patterns-20261217/manual-debug-b32-broadcast-fixed-aql/ms-1602EF6719A6/12016_17262_shader_engine_5_1.att
+W1218 01:29:24.886021   12016 generateRocpd.cpp:1054] writing SQL database for process 12016 on node 1110853597
+E1218 01:29:24.987470   12016 generateRocpd.cpp:1078] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multiwave-lds-address-patterns-20261217/manual-debug-b32-broadcast-fixed-aql/ms-1602EF6719A6/12016_results.db (UUID=0000000e-e729-7729-8ad3-c6eb475a18a3)
+W1218 01:29:25.097648   12016 simple_timer.cpp:55] SQLite3 generation :: rocpd_string             ::     0.003832 sec
+W1218 01:29:25.097678   12016 simple_timer.cpp:55] SQLite3 generation :: rocpd_info_node          ::     0.000002 sec
+W1218 01:29:25.097832   12016 simple_timer.cpp:55] SQLite3 generation :: rocpd_info_process       ::     0.000152 sec
+W1218 01:29:25.098020   12016 simple_timer.cpp:55] SQLite3 generation :: rocpd_info_agent         ::     0.000183 sec
+W1218 01:29:25.098023   12016 simple_timer.cpp:55] SQLite3 generation :: rocpd_info_pmc           ::     0.000002 sec
+W1218 01:29:25.100954   12016 simple_timer.cpp:55] SQLite3 generation :: rocpd kernel info        ::     0.002930 sec
+W1218 01:29:25.100972   12016 simple_timer.cpp:55] SQLite3 generation :: rocpd_region             ::     0.000011 sec
+W1218 01:29:25.100974   12016 simple_timer.cpp:55] SQLite3 generation :: rocpd_kernel_dispatch    ::     0.000001 sec
+W1218 01:29:25.100976   12016 simple_timer.cpp:55] SQLite3 generation :: rocpd_pmc_event          ::     0.000001 sec
+W1218 01:29:25.100979   12016 simple_timer.cpp:55] SQLite3 generation :: rocpd_memory_copy        ::     0.000001 sec
+W1218 01:29:25.101310   12016 simple_timer.cpp:55] SQLite3 generation :: rocpd_memory_allocate    ::     0.000330 sec
+W1218 01:29:25.102813   12016 simple_timer.cpp:55] SQLite3 generation :: rocpd_info_pmc: kfd      ::     0.001502 sec
+W1218 01:29:25.102817   12016 simple_timer.cpp:55] SQLite3 generation :: rocpd_pmc_event: kfd     ::     0.000000 sec
+W1218 01:29:25.103221   12016 simple_timer.cpp:55] SQLite3 generation :: rocpd_flush_pending      ::     0.000401 sec
+W1218 01:29:25.103479   12016 simple_timer.cpp:55] SQLite3 generation :: SQL indexing             ::     0.000255 sec
+W1218 01:29:25.107005   12016 simple_timer.cpp:55] SQLite3 generation :: total                    ::     0.220986 sec
+F1218 01:29:25.107078   12016 att_lib_wrapper.cpp:130] Error loading decoder: 37
+*** Check failure stack trace: ***
+*** SIGABRT received at time=1797575365 on cpu 9 ***
+[symbolize_elf.inc : 379] RAW: Unable to get high fd: rc=0, limit=1024
+PC: @     0x75e59109ec0c  (unknown)  pthread_kill
+    @               0x64  (unknown)  (unknown)

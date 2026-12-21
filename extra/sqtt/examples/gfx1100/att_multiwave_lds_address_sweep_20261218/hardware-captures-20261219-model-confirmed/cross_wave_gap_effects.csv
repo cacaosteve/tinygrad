@@ -1,0 +1,17 @@
+width,repeat,wave1_pattern,wave1_gap_after_wave0_safe,wave1_gap_after_wave0_conflict,ATT_prior_conflict_delta,model_prior_conflict_delta
+32,1,safe,16,39,23,23
+32,1,conflict,30,53,23,23
+32,2,safe,16,39,23,23
+32,2,conflict,30,53,23,23
+64,1,safe,18,41,23,23
+64,1,conflict,31,54,23,23
+64,2,safe,18,41,23,23
+64,2,conflict,31,54,23,23
+96,1,safe,21,44,23,23
+96,1,conflict,32,55,23,23
+96,2,safe,21,44,23,23
+96,2,conflict,32,55,23,23
+128,1,safe,22,45,23,23
+128,1,conflict,33,56,23,23
+128,2,safe,22,45,23,23
+128,2,conflict,33,56,23,23

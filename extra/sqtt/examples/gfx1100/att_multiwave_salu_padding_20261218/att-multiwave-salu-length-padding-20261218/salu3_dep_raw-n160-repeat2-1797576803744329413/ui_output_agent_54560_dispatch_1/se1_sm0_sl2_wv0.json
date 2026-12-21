@@ -1,0 +1,1 @@
+{"duration":1377,"name":"SE1","num_insts":5,"num_stitched":5,"wave":{"begin":52257,"cu":0,"end":53634,"id":0,"instructions":[[53619,2,0,1,1],[53620,2,0,1,2],[53621,2,0,1,3],[53622,2,0,1,4],[53623,11,0,11,5]],"simd":0,"slot":2,"timeline":[[1,1362],[2,15]],"waitcnt":null}}

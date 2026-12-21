@@ -1,0 +1,31 @@
+W1220 03:40:28.602735  161573 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.053595 sec
+W1220 03:40:28.618950  161573 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+E1220 03:40:28.621639  161573 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-uniform-branchpad-controls-1797756016245624008/multwave_uniform_branchpad_dependent6-repeat1/ms-1602EF6719A6/161573_gfx1100_code_object_id_1.out
+case=multwave_uniform_branchpad_dependent6 block=96 bytes=2600
+E1220 03:40:28.640013  161573 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-uniform-branchpad-controls-1797756016245624008/multwave_uniform_branchpad_dependent6-repeat1/ms-1602EF6719A6/161573_gfx1100_code_object_id_2.out
+E1220 03:40:28.642704  161575 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-uniform-branchpad-controls-1797756016245624008/multwave_uniform_branchpad_dependent6-repeat1/ms-1602EF6719A6/161573_39571_shader_engine_0_1.att
+E1220 03:40:28.642997  161575 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-uniform-branchpad-controls-1797756016245624008/multwave_uniform_branchpad_dependent6-repeat1/ms-1602EF6719A6/161573_39571_shader_engine_1_1.att
+E1220 03:40:28.643281  161575 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-uniform-branchpad-controls-1797756016245624008/multwave_uniform_branchpad_dependent6-repeat1/ms-1602EF6719A6/161573_39571_shader_engine_2_1.att
+E1220 03:40:28.643571  161575 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-uniform-branchpad-controls-1797756016245624008/multwave_uniform_branchpad_dependent6-repeat1/ms-1602EF6719A6/161573_39571_shader_engine_3_1.att
+E1220 03:40:28.643855  161575 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-uniform-branchpad-controls-1797756016245624008/multwave_uniform_branchpad_dependent6-repeat1/ms-1602EF6719A6/161573_39571_shader_engine_4_1.att
+E1220 03:40:28.644130  161575 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-uniform-branchpad-controls-1797756016245624008/multwave_uniform_branchpad_dependent6-repeat1/ms-1602EF6719A6/161573_39571_shader_engine_5_1.att
+W1220 03:40:28.680219  161573 generateRocpd.cpp:1054] writing SQL database for process 161573 on node 1110853597
+E1220 03:40:28.680665  161573 generateRocpd.cpp:1078] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-uniform-branchpad-controls-1797756016245624008/multwave_uniform_branchpad_dependent6-repeat1/ms-1602EF6719A6/161573_results.db (UUID=000000ed-12d3-72d3-ac39-cf3ce316511a)
+W1220 03:40:28.809859  161573 simple_timer.cpp:55] SQLite3 generation :: rocpd_string             ::     0.003708 sec
+W1220 03:40:28.809893  161573 simple_timer.cpp:55] SQLite3 generation :: rocpd_info_node          ::     0.000002 sec
+W1220 03:40:28.810205  161573 simple_timer.cpp:55] SQLite3 generation :: rocpd_info_process       ::     0.000310 sec
+W1220 03:40:28.810546  161573 simple_timer.cpp:55] SQLite3 generation :: rocpd_info_agent         ::     0.000335 sec
+W1220 03:40:28.810556  161573 simple_timer.cpp:55] SQLite3 generation :: rocpd_info_pmc           ::     0.000003 sec
+W1220 03:40:28.813652  161573 simple_timer.cpp:55] SQLite3 generation :: rocpd kernel info        ::     0.003094 sec
+W1220 03:40:28.813676  161573 simple_timer.cpp:55] SQLite3 generation :: rocpd_region             ::     0.000015 sec
+W1220 03:40:28.813680  161573 simple_timer.cpp:55] SQLite3 generation :: rocpd_kernel_dispatch    ::     0.000001 sec
+W1220 03:40:28.813683  161573 simple_timer.cpp:55] SQLite3 generation :: rocpd_pmc_event          ::     0.000001 sec
+W1220 03:40:28.813687  161573 simple_timer.cpp:55] SQLite3 generation :: rocpd_memory_copy        ::     0.000002 sec
+W1220 03:40:28.813692  161573 simple_timer.cpp:55] SQLite3 generation :: rocpd_memory_allocate    ::     0.000003 sec
+W1220 03:40:28.815617  161573 simple_timer.cpp:55] SQLite3 generation :: rocpd_info_pmc: kfd      ::     0.001923 sec
+W1220 03:40:28.815624  161573 simple_timer.cpp:55] SQLite3 generation :: rocpd_pmc_event: kfd     ::     0.000000 sec
+W1220 03:40:28.815943  161573 simple_timer.cpp:55] SQLite3 generation :: rocpd_flush_pending      ::     0.000312 sec
+W1220 03:40:28.816151  161573 simple_timer.cpp:55] SQLite3 generation :: SQL indexing             ::     0.000203 sec
+W1220 03:40:28.819006  161573 simple_timer.cpp:55] SQLite3 generation :: total                    ::     0.138792 sec
+W1220 03:40:28.821272  161573 simple_timer.cpp:55] [rocprofv3] output generation ::     0.146633 sec
+W1220 03:40:28.821322  161573 simple_timer.cpp:55] [rocprofv3] tool finalization ::     0.146685 sec

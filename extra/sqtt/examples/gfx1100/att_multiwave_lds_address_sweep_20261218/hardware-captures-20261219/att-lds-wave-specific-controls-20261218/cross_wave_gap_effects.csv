@@ -1,0 +1,17 @@
+width,repeat,wave1_pattern,model_gap_wave0_safe,att_gap_wave0_safe,model_gap_wave0_conflict,att_gap_wave0_conflict,model_effect_of_wave0_conflict,att_effect_of_wave0_conflict,full_vectors_wave0_safe_conflict
+32,1,safe,16,16,19,39,3,23,False/False
+32,1,conflict,47,30,47,53,0,23,False/False
+32,2,safe,16,16,19,39,3,23,False/False
+32,2,conflict,47,30,47,53,0,23,False/False
+64,1,safe,18,18,20,41,2,23,False/False
+64,1,conflict,48,31,48,54,0,23,False/False
+64,2,safe,18,18,20,41,2,23,False/False
+64,2,conflict,48,31,48,54,0,23,False/False
+96,1,safe,21,21,21,44,0,23,False/False
+96,1,conflict,49,32,49,55,0,23,False/False
+96,2,safe,21,21,21,44,0,23,False/False
+96,2,conflict,49,32,49,55,0,23,False/False
+128,1,safe,22,22,22,45,0,23,False/False
+128,1,conflict,50,33,50,56,0,23,False/False
+128,2,safe,22,22,22,45,0,23,False/False
+128,2,conflict,50,33,50,56,0,23,False/False

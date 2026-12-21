@@ -1,0 +1,338 @@
+GPU=card1 1002:744c profile=auto
+CAPTURE_ERROR lds_store_b32_broadcast 32 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7cb0ad62a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7cb0ad62a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b32_contiguous 32 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x72024f42a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x72024f42a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b32_bank_stride 32 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x79dcf022a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x79dcf022a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b64_broadcast 32 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7ac84ba2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7ac84ba2a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b64_contiguous 32 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7d20ef02a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7d20ef02a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b64_bank_stride 32 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7149b7e2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7149b7e2a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b96_broadcast 32 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7d94ec02a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7d94ec02a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b96_contiguous 32 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x72072ce2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x72072ce2a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b96_bank_stride 32 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x76bc8502a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x76bc8502a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b128_broadcast 32 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7aa5d4c2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7aa5d4c2a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b128_contiguous 32 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7b74fea2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7b74fea2a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b128_bank_stride 32 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x71fcfac2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x71fcfac2a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b32_broadcast 96 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x753d6d82a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x753d6d82a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b32_contiguous 96 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7eabbfc2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7eabbfc2a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b32_bank_stride 96 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7152ee42a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7152ee42a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b64_broadcast 96 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x77c2ce02a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x77c2ce02a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b64_contiguous 96 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7cf88d22a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7cf88d22a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b64_bank_stride 96 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x718b49a2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x718b49a2a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b96_broadcast 96 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x787cd622a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x787cd622a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b96_contiguous 96 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x74e1f882a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x74e1f882a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b96_bank_stride 96 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7f57bc02a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7f57bc02a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b128_broadcast 96 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x75d37e42a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x75d37e42a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b128_contiguous 96 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x75504142a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x75504142a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b128_bank_stride 96 1 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7b73fb82a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7b73fb82a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b32_broadcast 32 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x76e49182a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x76e49182a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b32_contiguous 32 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x78a78b22a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x78a78b22a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b32_bank_stride 32 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x78258ea2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x78258ea2a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b64_broadcast 32 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7805b702a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7805b702a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b64_contiguous 32 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x746e2a02a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x746e2a02a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b64_bank_stride 32 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x78280882a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x78280882a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b96_broadcast 32 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7b16f742a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7b16f742a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b96_contiguous 32 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7efa5242a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7efa5242a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b96_bank_stride 32 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x76e35ac2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x76e35ac2a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b128_broadcast 32 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7008ee02a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7008ee02a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b128_contiguous 32 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x76d32162a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x76d32162a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b128_bank_stride 32 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x789f4082a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x789f4082a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b32_broadcast 96 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7e4b4ec2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7e4b4ec2a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b32_contiguous 96 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x752d3322a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x752d3322a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b32_bank_stride 96 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x78341582a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x78341582a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b64_broadcast 96 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x70d4d1c2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x70d4d1c2a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b64_contiguous 96 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x79bda582a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x79bda582a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b64_bank_stride 96 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x71fc8a82a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x71fc8a82a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b96_broadcast 96 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7fdc8ac2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7fdc8ac2a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b96_contiguous 96 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x76139422a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x76139422a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b96_bank_stride 96 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7618bf42a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7618bf42a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b128_broadcast 96 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7f0d1de2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7f0d1de2a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b128_contiguous 96 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7f5ce502a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7f5ce502a28b  __libc_start_main
+    @           0x6574f5  _start
+
+CAPTURE_ERROR lds_store_b128_bank_stride 96 2 -6 ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7379d1c2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7379d1c2a28b  __libc_start_main
+    @           0x6574f5  _start
+
+GPU=card1 1002:744c profile=auto

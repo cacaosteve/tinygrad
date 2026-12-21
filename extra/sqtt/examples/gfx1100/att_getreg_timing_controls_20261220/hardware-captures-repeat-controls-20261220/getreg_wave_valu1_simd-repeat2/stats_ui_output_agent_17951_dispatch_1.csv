@@ -1,0 +1,7 @@
+"CodeObj","Vaddr","Instruction","Hitcount","Latency","Stall","Idle","Source"
+1,5376,"; sqtt_getreg_wave_valu1_simd",0,0,0,0,""
+1,5376,"s_getreg_b32 s0, hwreg(HW_REG_HW_ID1, 0, 5)",1,1,0,1300,""
+1,5380,"v_mov_b32_e32 v4, 5",1,1,0,0,""
+1,5384,"s_getreg_b32 s1, hwreg(HW_REG_HW_ID1, 8, 2)",1,1,0,15,""
+1,5388,"s_mov_b32 s2, 7",1,1,0,0,""
+1,5392,"s_endpgm",1,8,0,0,""

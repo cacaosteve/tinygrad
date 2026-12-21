@@ -1,0 +1,577 @@
+width,pattern,local_size,repeat,slot,model_absolute_cycles,att_absolute_cycles,model_per_wave_cycles,att_per_wave_cycles,absolute_status,per_wave_status,output
+32,broadcast,32,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7cb0ad62a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7cb0ad62a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+32,contiguous,32,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x72024f42a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x72024f42a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+32,bank_stride,32,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x79dcf022a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x79dcf022a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+64,broadcast,32,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7ac84ba2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7ac84ba2a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+64,contiguous,32,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7d20ef02a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7d20ef02a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+64,bank_stride,32,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7149b7e2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7149b7e2a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+96,broadcast,32,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7d94ec02a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7d94ec02a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+96,contiguous,32,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x72072ce2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x72072ce2a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+96,bank_stride,32,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x76bc8502a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x76bc8502a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+128,broadcast,32,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7aa5d4c2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7aa5d4c2a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+128,contiguous,32,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7b74fea2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7b74fea2a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+128,bank_stride,32,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x71fcfac2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x71fcfac2a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+32,broadcast,96,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 83]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 60]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x753d6d82a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x753d6d82a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+32,contiguous,96,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 83]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 60]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7eabbfc2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7eabbfc2a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+32,bank_stride,96,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 83]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 60]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7152ee42a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7152ee42a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+64,broadcast,96,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 85]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 62]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x77c2ce02a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x77c2ce02a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+64,contiguous,96,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 85]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 62]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7cf88d22a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7cf88d22a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+64,bank_stride,96,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 85]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 62]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x718b49a2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x718b49a2a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+96,broadcast,96,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 88]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 65]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x787cd622a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x787cd622a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+96,contiguous,96,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 88]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 65]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x74e1f882a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x74e1f882a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+96,bank_stride,96,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 88]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 65]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7f57bc02a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7f57bc02a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+128,broadcast,96,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 89]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 66]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x75d37e42a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x75d37e42a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+128,contiguous,96,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 89]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 66]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x75504142a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x75504142a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+128,bank_stride,96,1,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 89]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 66]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7b73fb82a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7b73fb82a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+32,broadcast,32,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x76e49182a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x76e49182a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+32,contiguous,32,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x78a78b22a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x78a78b22a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+32,bank_stride,32,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x78258ea2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x78258ea2a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+64,broadcast,32,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7805b702a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7805b702a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+64,contiguous,32,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x746e2a02a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x746e2a02a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+64,bank_stride,32,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x78280882a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x78280882a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+96,broadcast,32,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7b16f742a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7b16f742a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+96,contiguous,32,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7efa5242a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7efa5242a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+96,bank_stride,32,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x76e35ac2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x76e35ac2a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+128,broadcast,32,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7008ee02a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7008ee02a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+128,contiguous,32,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x76d32162a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x76d32162a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+128,bank_stride,32,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x789f4082a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x789f4082a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+32,broadcast,96,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 83]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 60]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7e4b4ec2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7e4b4ec2a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+32,contiguous,96,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 83]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 60]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x752d3322a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x752d3322a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+32,bank_stride,96,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 83]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 59], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 60]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x78341582a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x78341582a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+64,broadcast,96,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 85]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 62]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x70d4d1c2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x70d4d1c2a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+64,contiguous,96,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 85]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 62]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x79bda582a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x79bda582a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+64,bank_stride,96,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 85]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 61], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 62]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x71fc8a82a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x71fc8a82a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+96,broadcast,96,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 88]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 65]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7fdc8ac2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7fdc8ac2a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+96,contiguous,96,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 88]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 65]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x76139422a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x76139422a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+96,bank_stride,96,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 88]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 64], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 65]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7618bf42a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7618bf42a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+128,broadcast,96,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 89]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 66]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7f0d1de2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7f0d1de2a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+128,contiguous,96,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 89]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 66]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7f5ce502a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7f5ce502a28b  __libc_start_main
+    @           0x6574f5  _start
+"
+128,bank_stride,96,2,,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65], ""1"": [23, 24, 32, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 67, 89]}",,"{""0"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 65], ""1"": [0, 1, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 44, 66]}",,CAPTURE_ERROR,CAPTURE_ERROR,"Eval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7379d1c2a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7379d1c2a28b  __libc_start_main
+    @           0x6574f5  _start
+"

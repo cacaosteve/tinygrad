@@ -7,11 +7,12 @@ from tinygrad.helpers import Context, Target, getenv
 from tinygrad.renderer.amd.sqtt import (ALUEXEC, IMMEDIATE, IMMEDIATE_MASK, INST, INST_RDNA4, TS_DELTA_OR_MARK, VALUINST, VMEMEXEC, WAVEEND,
   WAVEEND_RDNA4, WAVERDY, WAVESTART, WAVESTART_RDNA4, AluSrc, InstOp, decode)
 from tinygrad.runtime.autogen.amd.rdna3.ins import *
-from tinygrad.runtime.autogen.amd.rdna3.enum import VOPDOp
-from test.mockgpu.amd.emu import run_asm, sqtt_traces
+from tinygrad.runtime.autogen.amd.rdna3.enum import HWREG as HWREG_RDNA3, VOPDOp
+from test.mockgpu.amd.emu import HWREG_BASE, _init_wave, run_asm, sqtt_traces
 from test.mockgpu.amd.sqtt_enc import RDNA3SQTTTraceBuilder
 
-_RSRC2_WITH_LDS = 0x19c | (1 << 15)
+# Keep enough LDS for multiwave traces that derive per-wave bases in 4 KiB steps.
+_RSRC2_WITH_LDS = 0x19c | (128 << 15)
 
 @dataclass(frozen=True)
 class TraceCase:
@@ -76,17 +77,17 @@ class NormalizedSQTTEvent:
   def without_time(self) -> tuple[str, int|None, int|None, str|None]:
     return (self.kind, self.wave, self.pc, self.op)
 
-def _run_mock_blob(case: TraceCase) -> bytes:
+def _run_mock_blob(case: TraceCase, args_ptr: int=0) -> bytes:
   code = b''.join(inst.to_bytes() for inst in case.instructions)
   buf = (ctypes.c_char * len(code))(*code)
   sqtt_traces.clear()
   with Context(PROFILE=1):
-    run_asm(ctypes.addressof(buf), len(code), 1, 1, 1, case.local_size, 1, 1, 0, rsrc2=_RSRC2_WITH_LDS)
+    run_asm(ctypes.addressof(buf), len(code), 1, 1, 1, case.local_size, 1, 1, args_ptr, rsrc2=_RSRC2_WITH_LDS)
   assert len(sqtt_traces) == 1
   return sqtt_traces.pop()
 
-def _run_mock_trace(case: TraceCase) -> list[NormalizedSQTTEvent]:
-  return normalize_mock_trace(_run_mock_blob(case), case.instructions)
+def _run_mock_trace(case: TraceCase, args_ptr: int=0) -> list[NormalizedSQTTEvent]:
+  return normalize_mock_trace(_run_mock_blob(case, args_ptr), case.instructions)
 
 def _pc_map(instructions: list) -> dict[int, object]:
   pc, ret = 0, {}
@@ -449,9 +450,9 @@ CASES: dict[str, tuple[TraceCase, list[NormalizedSQTTEvent]]] = {
   ]),
   "valu_nop63": (TraceCase("valu_nop63", [v_mov_b32_e32(v[0], 0), s_nop(63), v_mov_b32_e32(v[1], 1), s_endpgm()]), [
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None), NormalizedSQTTEvent(1, "VALUINST", 0, 0, None),
-    NormalizedSQTTEvent(7, "ALUEXEC", None, None, "VALU"), NormalizedSQTTEvent(67, "IMMEDIATE", 0, 4, None),
-    NormalizedSQTTEvent(68, "VALUINST", 0, 8, None), NormalizedSQTTEvent(74, "ALUEXEC", None, None, "VALU"),
-    NormalizedSQTTEvent(75, "WAVEEND", 0, 12, None),
+    NormalizedSQTTEvent(7, "ALUEXEC", None, None, "VALU"), NormalizedSQTTEvent(19, "IMMEDIATE", 0, 4, None),
+    NormalizedSQTTEvent(20, "VALUINST", 0, 8, None), NormalizedSQTTEvent(26, "ALUEXEC", None, None, "VALU"),
+    NormalizedSQTTEvent(27, "WAVEEND", 0, 12, None),
   ]),
   "salu_nop63": (TraceCase("salu_nop63", [s_nop(63), s_mov_b32(s[0], 1), s_endpgm()]), [
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None), NormalizedSQTTEvent(1, "IMMEDIATE", 0, 0, None),
@@ -735,63 +736,63 @@ CASES: dict[str, tuple[TraceCase, list[NormalizedSQTTEvent]]] = {
   "lds_waitcnt": (TraceCase("lds_waitcnt", [ds_load_b32(vdst=v[2], addr=v[0]), s_waitcnt(simm16=0), v_add_f32_e32(v[3], v[2], v[2]), s_endpgm()]), [
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_RD"),
-    NormalizedSQTTEvent(2, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(32, "IMMEDIATE", 0, 8, None),
-    NormalizedSQTTEvent(33, "VALUINST", 0, 12, None),
-    NormalizedSQTTEvent(34, "ALUEXEC", None, None, "VALU"),
-    NormalizedSQTTEvent(35, "WAVEEND", 0, 16, None),
+    NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
+    NormalizedSQTTEvent(15, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(16, "VALUINST", 0, 12, None),
+    NormalizedSQTTEvent(25, "ALUEXEC", None, None, "VALU"),
+    NormalizedSQTTEvent(26, "WAVEEND", 0, 16, None),
   ]),
   "lds_wait_idle": (TraceCase("lds_wait_idle", [
     ds_load_b32(vdst=v[2], addr=v[0]), s_wait_idle(), v_add_f32_e32(v[3], v[2], v[2]), s_endpgm(),
   ]), [
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_RD"),
-    NormalizedSQTTEvent(2, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(33, "IMMEDIATE", 0, 8, None),
-    NormalizedSQTTEvent(34, "VALUINST", 0, 12, None),
-    NormalizedSQTTEvent(35, "ALUEXEC", None, None, "VALU"),
-    NormalizedSQTTEvent(36, "WAVEEND", 0, 16, None),
+    NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
+    NormalizedSQTTEvent(16, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(17, "VALUINST", 0, 12, None),
+    NormalizedSQTTEvent(26, "ALUEXEC", None, None, "VALU"),
+    NormalizedSQTTEvent(27, "WAVEEND", 0, 16, None),
   ]),
   "lds_store_waitcnt": (TraceCase("lds_store_waitcnt", [ds_store_b32(addr=v[0], data0=v[0]), s_waitcnt(simm16=0), s_endpgm()]), [
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_WR_2"),
-    NormalizedSQTTEvent(3, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(34, "IMMEDIATE", 0, 8, None),
-    NormalizedSQTTEvent(36, "WAVEEND", 0, 12, None),
+    NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
+    NormalizedSQTTEvent(17, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(19, "WAVEEND", 0, 12, None),
   ]),
   "lds_store_addtid_waitcnt": (TraceCase("lds_store_addtid_waitcnt", [ds_store_addtid_b32(), s_waitcnt(simm16=0), s_endpgm()]), [
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_WR_1"),
     NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(32, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(15, "IMMEDIATE", 0, 8, None),
     NormalizedSQTTEvent(34, "WAVEEND", 0, 12, None),
   ]),
   "lds_load_addtid_waitcnt": (TraceCase("lds_load_addtid_waitcnt", [ds_load_addtid_b32(vdst=v[1]), s_waitcnt(simm16=0), s_endpgm()]), [
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_RD"),
-    NormalizedSQTTEvent(2, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(32, "IMMEDIATE", 0, 8, None),
-    NormalizedSQTTEvent(34, "WAVEEND", 0, 12, None),
+    NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
+    NormalizedSQTTEvent(15, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(17, "WAVEEND", 0, 12, None),
   ]),
   "lds_load_b64_waitcnt": (TraceCase("lds_load_b64_waitcnt", [ds_load_b64(vdst=v[2:3], addr=v[0]), s_waitcnt(simm16=0), s_endpgm()]), [
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_RD"),
     NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(34, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(17, "IMMEDIATE", 0, 8, None),
     NormalizedSQTTEvent(36, "WAVEEND", 0, 12, None),
   ]),
   "lds_load_b96_waitcnt": (TraceCase("lds_load_b96_waitcnt", [ds_load_b96(vdst=v[2:4], addr=v[0]), s_waitcnt(simm16=0), s_endpgm()]), [
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_RD"),
     NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(37, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(20, "IMMEDIATE", 0, 8, None),
     NormalizedSQTTEvent(39, "WAVEEND", 0, 12, None),
   ]),
   "lds_load_b128_waitcnt": (TraceCase("lds_load_b128_waitcnt", [ds_load_b128(vdst=v[2:5], addr=v[0]), s_waitcnt(simm16=0), s_endpgm()]), [
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_RD"),
     NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(38, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(21, "IMMEDIATE", 0, 8, None),
     NormalizedSQTTEvent(40, "WAVEEND", 0, 12, None),
   ]),
   "lds_permute_waitcnt": (TraceCase("lds_permute_waitcnt", [
@@ -800,7 +801,7 @@ CASES: dict[str, tuple[TraceCase, list[NormalizedSQTTEvent]]] = {
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_WR_2"),
     NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(36, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(19, "IMMEDIATE", 0, 8, None),
     NormalizedSQTTEvent(38, "WAVEEND", 0, 12, None),
   ]),
   "lds_swizzle_waitcnt": (TraceCase("lds_swizzle_waitcnt", [
@@ -808,9 +809,9 @@ CASES: dict[str, tuple[TraceCase, list[NormalizedSQTTEvent]]] = {
   ], local_size=32), [
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_RD"),
-    NormalizedSQTTEvent(2, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(32, "IMMEDIATE", 0, 8, None),
-    NormalizedSQTTEvent(34, "WAVEEND", 0, 12, None),
+    NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
+    NormalizedSQTTEvent(15, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(17, "WAVEEND", 0, 12, None),
   ]),
   "lds_bpermute_dependency": (TraceCase("lds_bpermute_dependency", [
     ds_bpermute_b32(vdst=v[2], addr=v[0], data0=v[1]), v_add_f32_e32(v[3], v[2], v[2]), s_endpgm(),
@@ -828,7 +829,7 @@ CASES: dict[str, tuple[TraceCase, list[NormalizedSQTTEvent]]] = {
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_WR_3"),
     NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(36, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(19, "IMMEDIATE", 0, 8, None),
     NormalizedSQTTEvent(38, "WAVEEND", 0, 12, None),
   ]),
   "lds_store_2addr_b64_waitcnt": (TraceCase("lds_store_2addr_b64_waitcnt", [
@@ -837,7 +838,7 @@ CASES: dict[str, tuple[TraceCase, list[NormalizedSQTTEvent]]] = {
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_WR_5"),
     NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(40, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(23, "IMMEDIATE", 0, 8, None),
     NormalizedSQTTEvent(42, "WAVEEND", 0, 12, None),
   ]),
   "lds_load_2addr_b32_dependency": (TraceCase("lds_load_2addr_b32_dependency", [
@@ -856,15 +857,15 @@ CASES: dict[str, tuple[TraceCase, list[NormalizedSQTTEvent]]] = {
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_RD"),
     NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(36, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(19, "IMMEDIATE", 0, 8, None),
     NormalizedSQTTEvent(38, "WAVEEND", 0, 12, None),
   ]),
   "lds_add_u32_waitcnt": (TraceCase("lds_add_u32_waitcnt", [ds_add_u32(addr=v[0], data0=v[1]), s_waitcnt(simm16=0), s_endpgm()]), [
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_WR_2"),
-    NormalizedSQTTEvent(3, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(34, "IMMEDIATE", 0, 8, None),
-    NormalizedSQTTEvent(36, "WAVEEND", 0, 12, None),
+    NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
+    NormalizedSQTTEvent(17, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(19, "WAVEEND", 0, 12, None),
   ]),
   "lds_add_rtn_u32_dependency": (TraceCase("lds_add_rtn_u32_dependency", [
     ds_add_rtn_u32(vdst=v[2], addr=v[0], data0=v[1]), v_add_f32_e32(v[3], v[2], v[2]), s_endpgm(),
@@ -882,7 +883,7 @@ CASES: dict[str, tuple[TraceCase, list[NormalizedSQTTEvent]]] = {
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_WR_3"),
     NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(37, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(20, "IMMEDIATE", 0, 8, None),
     NormalizedSQTTEvent(39, "WAVEEND", 0, 12, None),
   ]),
   "lds_cmpstore_b64_waitcnt": (TraceCase("lds_cmpstore_b64_waitcnt", [
@@ -891,28 +892,28 @@ CASES: dict[str, tuple[TraceCase, list[NormalizedSQTTEvent]]] = {
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_WR_5"),
     NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(40, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(23, "IMMEDIATE", 0, 8, None),
     NormalizedSQTTEvent(42, "WAVEEND", 0, 12, None),
   ]),
   "lds_store_b64": (TraceCase("lds_store_b64", [ds_store_b64(addr=v[0], data0=v[1:2]), s_waitcnt(simm16=0), s_endpgm()]), [
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_WR_3"),
     NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(36, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(19, "IMMEDIATE", 0, 8, None),
     NormalizedSQTTEvent(38, "WAVEEND", 0, 12, None),
   ]),
   "lds_store_b96": (TraceCase("lds_store_b96", [ds_store_b96(addr=v[0], data0=v[1:3]), s_waitcnt(simm16=0), s_endpgm()]), [
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_WR_4"),
     NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(39, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(22, "IMMEDIATE", 0, 8, None),
     NormalizedSQTTEvent(41, "WAVEEND", 0, 12, None),
   ]),
   "lds_store_b128": (TraceCase("lds_store_b128", [ds_store_b128(addr=v[0], data0=v[1:4]), s_waitcnt(simm16=0), s_endpgm()]), [
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None),
     NormalizedSQTTEvent(1, "INST", 0, 0, "LDS_WR_5"),
     NormalizedSQTTEvent(4, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(40, "IMMEDIATE", 0, 8, None),
+    NormalizedSQTTEvent(23, "IMMEDIATE", 0, 8, None),
     NormalizedSQTTEvent(42, "WAVEEND", 0, 12, None),
   ]),
   "mixed_alu": (TraceCase("mixed_alu", [
@@ -935,10 +936,10 @@ CASES: dict[str, tuple[TraceCase, list[NormalizedSQTTEvent]]] = {
     NormalizedSQTTEvent(0, "WAVESTART", 0, None, None), NormalizedSQTTEvent(1, "VALUINST", 0, 0, None),
     NormalizedSQTTEvent(10, "ALUEXEC", None, None, "VALU"), NormalizedSQTTEvent(19, "INST", 0, 4, "LDS_WR_2"),
     NormalizedSQTTEvent(20, "INST", 0, 12, "LDS_RD"), NormalizedSQTTEvent(22, "VMEMEXEC", None, None, "LDS"),
-    NormalizedSQTTEvent(24, "VMEMEXEC", None, None, "LDS"), NormalizedSQTTEvent(54, "IMMEDIATE", 0, 20, None),
-    NormalizedSQTTEvent(55, "VALUINST", 0, 24, None), NormalizedSQTTEvent(56, "INST", 0, 28, "VALUT_4"),
-    NormalizedSQTTEvent(63, "ALUEXEC", None, None, "VALU"), NormalizedSQTTEvent(68, "ALUEXEC", None, None, "VALU"),
-    NormalizedSQTTEvent(69, "WAVEEND", 0, 32, None),
+    NormalizedSQTTEvent(24, "VMEMEXEC", None, None, "LDS"), NormalizedSQTTEvent(37, "IMMEDIATE", 0, 20, None),
+    NormalizedSQTTEvent(38, "VALUINST", 0, 24, None), NormalizedSQTTEvent(39, "INST", 0, 28, "VALUT_4"),
+    NormalizedSQTTEvent(46, "ALUEXEC", None, None, "VALU"), NormalizedSQTTEvent(51, "ALUEXEC", None, None, "VALU"),
+    NormalizedSQTTEvent(52, "WAVEEND", 0, 32, None),
   ]),
   "mixed_matrix": (TraceCase("mixed_matrix", [
     v_wmma_f32_16x16x16_f16(vdst=v[0:7], src0=v[16:23], src1=v[24:31], src2=v[0:7]),
@@ -1279,7 +1280,7 @@ EXEC_TIMES: dict[str, list[tuple[str, int, str]]] = {
   "valu_independent": [("ALUEXEC", 6, "VALU"), ("ALUEXEC", 7, "VALU"), ("ALUEXEC", 8, "VALU")],
   "valu_simple_dependency": [("ALUEXEC", 9, "VALU"), ("ALUEXEC", 14, "VALU")],
   "valu_nop4": [("ALUEXEC", 6, "VALU"), ("ALUEXEC", 14, "VALU")],
-  "valu_nop63": [("ALUEXEC", 6, "VALU"), ("ALUEXEC", 73, "VALU")],
+  "valu_nop63": [("ALUEXEC", 6, "VALU"), ("ALUEXEC", 25, "VALU")],
   "salu_nop63": [("ALUEXEC", 3, "SALU")],
   "valu_dependency": [("ALUEXEC", 10, "VALU"), ("ALUEXEC", 15, "VALU")],
   "valu_issue_limit": [("ALUEXEC", 10, "VALU"), ("ALUEXEC", 11, "VALU")],
@@ -1309,12 +1310,12 @@ EXEC_TIMES: dict[str, list[tuple[str, int, str]]] = {
   "delay_salu_cycle3": [("ALUEXEC", 2, "SALU"), ("ALUEXEC", 4, "SALU")],
   "delay_second_next": [("ALUEXEC", 6, "VALU"), ("ALUEXEC", 7, "VALU"), ("ALUEXEC", 12, "VALU")],
   "lds_roundtrip": [("ALUEXEC", 9, "VALU"), ("VMEMEXEC", 21, "LDS"), ("VMEMEXEC", 23, "LDS")],
-  "lds_waitcnt": [("VMEMEXEC", 3, "LDS"), ("ALUEXEC", 41, "VALU")],
+  "lds_waitcnt": [("VMEMEXEC", 3, "LDS"), ("ALUEXEC", 24, "VALU")],
   "lds_bpermute_dependency": [("VMEMEXEC", 3, "LDS"), ("ALUEXEC", 17, "VALU")],
   "mixed_alu": [("ALUEXEC", 2, "SALU"), ("ALUEXEC", 7, "VALU"), ("ALUEXEC", 13, "VALU"), ("ALUEXEC", 18, "VALU"),
                 ("ALUEXEC", 28, "VALU"), ("ALUEXEC", 33, "SALU")],
   "mixed_lds": [("ALUEXEC", 9, "VALU"), ("VMEMEXEC", 21, "LDS"), ("VMEMEXEC", 23, "LDS"),
-                ("ALUEXEC", 62, "VALU"), ("ALUEXEC", 67, "VALU")],
+                ("ALUEXEC", 45, "VALU"), ("ALUEXEC", 50, "VALU")],
   "mixed_matrix": [("ALUEXEC", 43, "VALU"), ("ALUEXEC", 44, "VALU"), ("ALUEXEC", 50, "VALU"), ("ALUEXEC", 83, "VALU")],
   "single_wave_barrier": [("ALUEXEC", 3, "SALU")],
 }
@@ -1338,6 +1339,484 @@ class TestSQTTCycleModel(unittest.TestCase):
         got = [(e.kind, e.time, e.op or "") for e in _timed_events(_run_mock_trace(CASES[name][0])) if e.kind in {"ALUEXEC", "VMEMEXEC"}]
         self.assertListEqual(got, expected)
 
+  def test_s_nop_uses_low_four_immediate_bits(self):
+    def trace(simm16: int):
+      case = TraceCase(f"s_nop_{simm16}", [v_mov_b32_e32(v[0], 0), s_nop(simm16=simm16),
+                                              v_mov_b32_e32(v[1], 1), s_endpgm()])
+      return [(event.kind, event.time, event.op) for event in _timed_events(_run_mock_trace(case))]
+    self.assertEqual(trace(15), trace(63))
+
+  def test_rdna3_hw_id_uses_wave_id_and_simd_id_fields(self):
+    hw_id_sgpr = HWREG_BASE + HWREG_RDNA3.HW_REG_HW_ID1.value
+    legacy_hw_id_sgpr = HWREG_BASE + 4
+    hw_ids = [_init_wave(0, wave_start, 128, 128, 1, 1, 0, 0, 0, "rdna3", 0, 0, 0, None, 32)._read_sgpr(hw_id_sgpr)
+              for wave_start in range(0, 128, 32)]
+    self.assertEqual(hw_ids, [0x000, 0x100, 0x001, 0x101])
+    state = _init_wave(0, 0, 32, 32, 1, 1, 0, 0, 0, "rdna3", 0, 0, 0, None, 32)
+    self.assertEqual(state._read_sgpr(legacy_hw_id_sgpr), 0)
+
+    field = (4 << 11) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    case = TraceCase("rdna3_getreg_hw_id1", [s_getreg_b32(sdst=s[0], simm16=field), s_cmpk_eq_i32(sdst=s[0], simm16=0),
+      s_cbranch_scc0(simm16=1), s_mov_b32(s[1], 1), s_endpgm()], local_size=96)
+    got = _instruction_events(_run_mock_trace(case))
+    self.assertIn((0, 12), [(e.wave, e.pc) for e in got])
+    self.assertNotIn((1, 12), [(e.wave, e.pc) for e in got])
+
+  def test_s_cmpk_scc_branch_att_issue_timing(self):
+    field = (4 << 11) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    def trace(target: int) -> list[tuple[int|None, int]]:
+      instructions = [s_getreg_b32(sdst=s[0], simm16=field), s_cmpk_eq_i32(sdst=s[0], simm16=target),
+                      s_cbranch_scc0(simm16=7), s_mov_b32(s[1], 1)]
+      instructions += [s_add_u32(s[1], s[1], 1) for _ in range(6)] + [s_endpgm()]
+      events = _instruction_events(_run_mock_trace(TraceCase(f"s_cmpk_scc_branch_{target}", instructions, local_size=32)))
+      base = events[0].time
+      return [(e.pc, e.time - base) for e in events if e.wave == 0]
+
+    # Repeated gfx1100 ATT traces put both outcomes' S_CBRANCH_SCC0 at cycle 9;
+    # the not-taken path resumes at cycle 12. The older SOPC branch-loop baseline remains unchanged.
+    self.assertEqual(trace(0), [(0, 0), (4, 1), (8, 9), (12, 12), (16, 13), (20, 14), (24, 15), (28, 16), (32, 17), (36, 18)])
+    self.assertEqual(trace(1), [(0, 0), (4, 1), (8, 9)])
+
+  def test_multwave_zero_scc0_branch_and_silent_delay_issue_timing(self):
+    wave_id = (4 << 11) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    simd_id = (1 << 11) | (8 << 6) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    expected = {
+      (0, "none"): {0: [0, 1, 9, 12, 13, 21, 24, 32], 1: [0, 1, 9, 12, 13, 21, 31, 39]},
+      (1, "none"): {0: [0, 1, 9, 12, 13, 21, 31, 39], 1: [0, 1, 9, 12, 13, 21, 24, 32]},
+      (0, "delay"): {0: [0, 1, 9, 12, 13, 21, 25, 33], 1: [0, 1, 9, 12, 13, 21, 31, 39]},
+      (1, "delay"): {0: [0, 1, 9, 12, 13, 21, 31, 39], 1: [0, 1, 9, 12, 13, 21, 25, 33]},
+    }
+    for (target, pad_kind), expected_by_slot in expected.items():
+      pad = [] if pad_kind == "none" else [s_delay_alu(0)]
+      body = [s_getreg_b32(s[0], wave_id), s_cmpk_eq_i32(s[0], target), s_cbranch_scc0(simm16=len(pad)),
+              *pad, s_getreg_b32(s[1], wave_id), s_getreg_b32(s[2], simd_id), s_endpgm()]
+      guard = [s_getreg_b32(s[3], simd_id), s_cmpk_eq_i32(s[3], 0),
+               s_cbranch_scc0(simm16=sum(inst.size() for inst in body[:-1]) // 4)]
+      got = _instruction_events(_run_mock_trace(TraceCase(f"multwave_zero_scc0_{target}_{pad_kind}", guard + body, local_size=96)))
+      first_issue = {slot: min(event.time for event in got if event.wave == slot) for slot in (0, 1)}
+      self.assertEqual(first_issue[1] - first_issue[0], 4)
+      for slot, expected_times in expected_by_slot.items():
+        with self.subTest(target=target, pad=pad_kind, slot=slot):
+          events = [event for event in got if event.wave == slot]
+          self.assertEqual([event.time - events[0].time for event in events], expected_times)
+
+  def test_s_getreg_hw_id1_issue_interval(self):
+    wave_id = (4 << 11) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    simd_id = (1 << 11) | (8 << 6) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    for first_name, first_field in (("wave", wave_id), ("simd", simd_id)):
+      for second_name, second_field in (("wave", wave_id), ("simd", simd_id)):
+        for between in range(5):
+          name = f"{first_name}_then_{second_name}_n{between}"
+          instructions = [s_getreg_b32(s[0], first_field)]
+          instructions += [s_mov_b32(s[i + 1], i + 3) for i in range(between)]
+          instructions += [s_getreg_b32(s[6], second_field), s_mov_b32(s[7], 7), s_endpgm()]
+          expected = [*range(between + 1), 8 + between, 9 + between]
+          with self.subTest(name=name):
+            got = _instruction_events(_run_mock_trace(TraceCase(f"s_getreg_{name}", instructions, local_size=32)))
+            times = [e.time - got[0].time for e in got if e.wave == 0]
+            self.assertEqual(times, expected)
+
+  def test_s_getreg_unbranched_nop_gap_cooldown(self):
+    wave_id = (4 << 11) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    simd_id = (1 << 11) | (8 << 6) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    expected = {
+      0: [0, 1, 9, 12, 20],
+      1: [0, 1, 9, 12, 15, 20],
+      2: [0, 1, 9, 12, 15, 16, 20],
+      3: [0, 1, 9, 12, 15, 16, 17, 20],
+      4: [0, 1, 9, 12, 15, 16, 17, 18, 20],
+      5: [0, 1, 9, 12, 15, 16, 17, 18, 19, 20],
+    }
+    for count, expected_times in expected.items():
+      body = [s_getreg_b32(s[0], wave_id), *[s_nop(0) for _ in range(count)],
+              s_getreg_b32(s[1], simd_id), s_endpgm()]
+      body_words = sum(inst.size() for inst in body[:-1]) // 4
+      instructions = [s_getreg_b32(s[2], simd_id), s_cmpk_eq_i32(s[2], 0), s_cbranch_scc0(simm16=body_words), *body]
+      got = _instruction_events(_run_mock_trace(TraceCase(f"s_getreg_pair_nop_gap_{count}", instructions, local_size=96)))
+      first_issue = {slot: min(event.time for event in got if event.wave == slot) for slot in (0, 1)}
+      self.assertEqual(first_issue[1] - first_issue[0], 4)
+      for slot in (0, 1):
+        with self.subTest(nops=count, slot=slot):
+          events = [event for event in got if event.wave == slot]
+          self.assertEqual([event.time - events[0].time for event in events], expected_times)
+
+  def test_s_getreg_pure_valu_pair_gap_cooldown(self):
+    wave_id = (4 << 11) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    simd_id = (1 << 11) | (8 << 6) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    expected = {
+      0: [0, 1, 9, 12, 20],
+      1: [0, 1, 9, 12, 13, 29],
+      2: [0, 1, 9, 12, 13, 14, 30],
+      4: [0, 1, 9, 12, 13, 14, 15, 16, 32],
+    }
+    for count, expected_times in expected.items():
+      body = [s_getreg_b32(s[0], wave_id)]
+      body += [v_mov_b32_e32(v[4 + i], i + 1) for i in range(count)]
+      body += [s_getreg_b32(s[1], simd_id), s_endpgm()]
+      body_words = sum(inst.size() for inst in body[:-1]) // 4
+      instructions = [s_getreg_b32(s[2], simd_id), s_cmpk_eq_i32(s[2], 0), s_cbranch_scc0(simm16=body_words), *body]
+      got = _instruction_events(_run_mock_trace(TraceCase(f"s_getreg_pair_valu_gap_{count}", instructions, local_size=96, vgpr_count=16)))
+      for slot in (0, 1):
+        with self.subTest(valu_count=count, slot=slot):
+          events = [event for event in got if event.wave == slot]
+          self.assertEqual([event.time - events[0].time for event in events], expected_times)
+
+  def test_s_getreg_after_branch_salu_nop_tail(self):
+    wave_id = (4 << 11) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    simd_id = (1 << 11) | (8 << 6) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    for tail_nops in range(11):
+      pad = [s_mov_b32(s[10], 7)]
+      body = [s_getreg_b32(s[0], wave_id), s_cmpk_eq_i32(s[0], 1), s_cbranch_scc0(simm16=len(pad)),
+              *pad, *[s_nop(0) for _ in range(tail_nops)], s_getreg_b32(s[1], wave_id), s_getreg_b32(s[2], simd_id), s_endpgm()]
+      body_words = sum(inst.size() for inst in body[:-1]) // 4
+      instructions = [s_getreg_b32(s[3], simd_id), s_cmpk_eq_i32(s[3], 0), s_cbranch_scc0(simm16=body_words), *body]
+      with self.subTest(tail_nops=tail_nops):
+        got = _instruction_events(_run_mock_trace(TraceCase(f"s_getreg_branch_salu_nop_tail_{tail_nops}", instructions, local_size=96)))
+        wave = [event for event in got if event.wave == 1]
+        getreg_time = max(32, 28 + tail_nops)
+        expected = [0, 1, 9, 12, 13, 21, 24, *range(27, 27 + tail_nops), getreg_time, getreg_time + 8]
+        self.assertEqual([event.time - wave[0].time for event in wave], expected)
+
+  def test_s_getreg_two_wave_after_previous_branch_salu(self):
+    wave_id = (4 << 11) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    simd_id = (1 << 11) | (8 << 6) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    for count in range(17):
+      region = [s_lshl_b32(s[3], s[3], 2) for _ in range(count)] + [s_nop(0) for _ in range(16-count)]
+      body = [s_getreg_b32(s[0], wave_id), s_cmpk_eq_i32(s[0], 0), s_cbranch_scc0(simm16=16), *region,
+              s_getreg_b32(s[1], wave_id), *[s_mov_b32(s[10+i], i+7) for i in range(5)], s_getreg_b32(s[4], wave_id), s_endpgm()]
+      body_words = sum(inst.size() for inst in body[:-1]) // 4
+      instructions = [s_getreg_b32(s[2], simd_id), s_cmpk_eq_i32(s[2], 0), s_cbranch_scc0(simm16=body_words), *body]
+      with self.subTest(previous_wave_salu_count=count):
+        got = _instruction_events(_run_mock_trace(TraceCase(f"s_getreg_two_wave_prev_salu_{count}", instructions, local_size=96)))
+        wave0, wave1 = [ [event for event in got if event.wave == wave] for wave in (0, 1) ]
+        last_salu = None if count == 0 else wave0[5 + count].time - wave0[0].time
+        expected = 31 if last_salu is None else max(31, last_salu - 2)
+        self.assertEqual([event.time - wave1[0].time for event in wave1[:6]],
+                         [event.time - wave0[0].time for event in wave0[:6]])
+        self.assertEqual(wave1[6].time - wave1[0].time, expected)
+
+  def test_s_getreg_after_branch_valu_padding(self):
+    wave_id = (4 << 11) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    simd_id = (1 << 11) | (8 << 6) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    expected = {1: [0, 1, 9, 12, 13, 21, 24, 40, 48],
+                4: [0, 1, 9, 12, 13, 21, 24, 25, 26, 27, 43, 51]}
+    for target in (0, 1):
+      for count, wanted in expected.items():
+        pad = [v_mov_b32_e32(v[12 + i], i + 1) for i in range(count)]
+        body = [s_getreg_b32(s[0], wave_id), s_cmpk_eq_i32(s[0], target), s_cbranch_scc0(simm16=len(pad)),
+                *pad, s_getreg_b32(s[1], wave_id), s_getreg_b32(s[2], simd_id), s_endpgm()]
+        body_words = sum(inst.size() for inst in body[:-1]) // 4
+        instructions = [s_getreg_b32(s[3], simd_id), s_cmpk_eq_i32(s[3], 0), s_cbranch_scc0(simm16=body_words), *body]
+        with self.subTest(target_wave=target, valu_count=count):
+          got = _instruction_events(_run_mock_trace(TraceCase(f"s_getreg_branch_valu_{count}_{target}", instructions,
+                                                               local_size=96, vgpr_count=24)))
+          wave = [event.time for event in got if event.wave == target]
+          self.assertEqual([time - wave[0] for time in wave], wanted)
+
+  def test_s_getreg_salu_valu_address_issue_vector(self):
+    wave_id = (4 << 11) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    simd_id = (1 << 11) | (8 << 6) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    expected = {
+      0: [0, 8, 9, 10, 11, 22, 23, 24, 25, 26, 27, 31, 36, 52],
+      1: [0, 8, 9, 10, 11, 12, 28, 29, 30, 31, 32, 33, 37, 41, 57],
+      2: [0, 8, 9, 10, 11, 12, 13, 29, 30, 31, 32, 33, 34, 38, 42, 58],
+      3: [0, 8, 9, 10, 11, 12, 13, 14, 30, 31, 32, 33, 34, 35, 39, 43, 59],
+      4: [0, 8, 9, 10, 11, 12, 13, 14, 15, 31, 32, 33, 34, 35, 36, 40, 44, 60],
+    }
+    for valu_count, expected_times in expected.items():
+      with self.subTest(valu_count=valu_count):
+        instructions = [s_getreg_b32(s[0], wave_id), s_getreg_b32(s[1], simd_id), s_lshl_b32(s[1], s[1], 2),
+                        s_or_b32(s[0], s[0], s[1]), s_lshl_b32(s[0], s[0], 12)]
+        instructions += [v_mov_b32_e32(v[i], i + 1) for i in range(4, 4 + valu_count)]
+        instructions += [s_getreg_b32(s[3], wave_id), s_cmpk_eq_i32(s[3], 0), s_mov_b32(s[4], 4), s_mov_b32(s[5], 128),
+                        s_cselect_b32(s[6], s[4], s[5]), v_mul_lo_u32(v[8], v[0], s[6]), v_add_nc_u32_e32(v[8], s[0], v[8]),
+                        ds_store_b32(addr=v[8], data0=v[4]), s_waitcnt(simm16=0), s_endpgm()]
+        got = _instruction_events(_run_mock_trace(TraceCase(f"s_getreg_salu_valu_address_{valu_count}", instructions,
+                                                             local_size=32, vgpr_count=10)))
+        times = [event.time - got[0].time for event in got if event.wave == 0]
+        self.assertEqual(times, expected_times)
+
+  def test_s_getreg_after_valu_two_selected_waves(self):
+    wave_id = (4 << 11) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    simd_id = (1 << 11) | (8 << 6) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    body = [s_getreg_b32(s[0], wave_id), s_getreg_b32(s[1], simd_id), s_or_b32(s[0], s[0], s[1]),
+            s_lshl_b32(s[0], s[0], 12), *[v_mov_b32_e32(v[i], i + 1) for i in range(4, 8)],
+            s_getreg_b32(s[3], wave_id), s_cmpk_eq_i32(s[3], 0), s_mov_b32(s[4], 4), s_mov_b32(s[5], 128),
+            s_cselect_b32(s[6], s[4], s[5]), v_mul_lo_u32(v[8], v[0], s[6]), v_add_nc_u32_e32(v[8], s[0], v[8]),
+            s_endpgm()]
+    instructions = [s_getreg_b32(s[2], simd_id), s_cmpk_eq_i32(s[2], 0),
+                    s_cbranch_scc0(simm16=sum(inst.size() for inst in body[:-1]) // 4)] + body
+    expected = {
+      0: [0, 1, 9, 12, 20, 21, 22, 23, 24, 25, 26, 42, 43, 44, 45, 46, 47, 51],
+      1: [0, 1, 9, 12, 20, 21, 22, 23, 24, 25, 26, 43, 44, 45, 46, 47, 48, 52],
+    }
+    got = _instruction_events(_run_mock_trace(TraceCase("s_getreg_after_valu_two_selected_waves", instructions,
+                                                        local_size=96, vgpr_count=16)))
+    for slot, expected_times in expected.items():
+      with self.subTest(slot=slot):
+        events = [event for event in got if event.wave == slot]
+        times = [event.time - events[0].time for event in events]
+        self.assertEqual(times, expected_times)
+    first_issue = {slot: min(event.time for event in got if event.wave == slot) for slot in expected}
+    self.assertEqual(first_issue[1] - first_issue[0], 4)
+
+  def test_s_getreg_after_valu_and_two_dependent_salu_tail(self):
+    wave_id = (4 << 11) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    simd_id = (1 << 11) | (8 << 6) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    expected_by_placement = {
+      "pre_valu": {
+        0: [0, 1, 9, 12, 20, 21, 22, 23, 24, 25, 26, 27, 28, 44, 45, 46, 47, 48, 49, 53],
+        1: [0, 1, 9, 12, 21, 22, 23, 24, 25, 26, 27, 28, 29, 45, 46, 47, 48, 49, 50, 54],
+      },
+      "post_valu": {
+        0: [0, 1, 9, 12, 20, 21, 22, 23, 24, 25, 26, 27, 28, 42, 43, 44, 45, 46, 47, 51],
+        1: [0, 1, 9, 12, 20, 21, 22, 23, 24, 25, 26, 27, 28, 43, 44, 45, 46, 47, 48, 52],
+      },
+    }
+    fields = {"wave": wave_id, "simd": simd_id}
+    for placement, expected_by_slot in expected_by_placement.items():
+      for order in (("wave", "simd"), ("simd", "wave"), ("wave", "wave"), ("simd", "simd")):
+        body = [s_getreg_b32(s[i], fields[field]) for i, field in enumerate(order)]
+        body += [s_mov_b32(s[10 + i], i + 7) for i in range(2)]
+        valu = [v_mov_b32_e32(v[4 + i], i + 1) for i in range(4)]
+        salu_tail = [s_or_b32(s[0], s[0], s[1]), s_lshl_b32(s[0], s[0], 12)]
+        body += (*salu_tail, *valu) if placement == "pre_valu" else (*valu, *salu_tail)
+        body += [s_getreg_b32(s[3], wave_id), s_cmpk_eq_i32(s[3], 0), s_mov_b32(s[4], 4), s_mov_b32(s[5], 128),
+                 s_cselect_b32(s[6], s[4], s[5]), v_mul_lo_u32(v[8], v[0], s[6]), v_add_nc_u32_e32(v[8], s[0], v[8]), s_endpgm()]
+        body_words = sum(inst.size() for inst in body[:-1]) // 4
+        instructions = [s_getreg_b32(s[2], simd_id), s_cmpk_eq_i32(s[2], 0), s_cbranch_scc0(simm16=body_words), *body]
+        got = _instruction_events(_run_mock_trace(TraceCase(f"s_getreg_{placement}_salu_tail_{order}", instructions,
+                                                            local_size=96, vgpr_count=16)))
+        first_issue = {slot: min(event.time for event in got if event.wave == slot) for slot in (0, 1)}
+        self.assertEqual(first_issue[1] - first_issue[0], 4)
+        for slot, expected in expected_by_slot.items():
+          with self.subTest(placement=placement, order=order, slot=slot):
+            events = [event for event in got if event.wave == slot]
+            self.assertEqual([event.time - events[0].time for event in events], expected)
+
+  def test_s_getreg_two_wave_address_store_issue_vector(self):
+    wave_id = (4 << 11) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    simd_id = (1 << 11) | (8 << 6) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    body = [s_getreg_b32(s[0], wave_id), s_getreg_b32(s[1], simd_id), s_lshl_b32(s[1], s[1], 2),
+            s_or_b32(s[0], s[0], s[1]), s_lshl_b32(s[0], s[0], 12), *[v_mov_b32_e32(v[i], i + 1) for i in range(4, 8)],
+            s_getreg_b32(s[3], wave_id), s_cmpk_eq_i32(s[3], 0), s_mov_b32(s[4], 4), s_mov_b32(s[5], 128),
+            s_cselect_b32(s[6], s[4], s[5]), v_mul_lo_u32(v[8], v[0], s[6]), v_add_nc_u32_e32(v[8], s[0], v[8]),
+            ds_store_b32(addr=v[8], data0=v[4]), s_waitcnt(simm16=0), s_endpgm()]
+    instructions = [s_getreg_b32(s[2], simd_id), s_cmpk_eq_i32(s[2], 0),
+                    s_cbranch_scc0(simm16=sum(inst.size() for inst in body[:-1]) // 4)] + body
+    expected = {
+      0: [0, 1, 9, 12, 20, 21, 22, 23, 24, 25, 26, 27, 43, 44, 45, 46, 47, 48, 52, 73, 89],
+      1: [0, 1, 9, 12, 20, 21, 22, 23, 24, 25, 26, 27, 44, 45, 46, 47, 48, 49, 53, 78, 108],
+    }
+    got = _instruction_events(_run_mock_trace(TraceCase("s_getreg_two_wave_address_store_issue_vector", instructions,
+                                                        local_size=96, vgpr_count=10)))
+    for slot, expected_times in expected.items():
+      with self.subTest(slot=slot):
+        events = [event for event in got if event.wave == slot]
+        times = [event.time - events[0].time for event in events]
+        self.assertEqual(times, expected_times)
+    first_issue = {slot: min(event.time for event in got if event.wave == slot) for slot in expected}
+    self.assertEqual(first_issue[1] - first_issue[0], 4)
+
+  def test_s_getreg_two_wave_pair_gap_matrix(self):
+    wave_id = (4 << 11) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    simd_id = (1 << 11) | (8 << 6) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    expected = {
+      ("nop", 0): {0: [0, 1, 9, 12, 20], 1: [0, 1, 9, 12, 20]},
+      ("nop", 1): {0: [0, 1, 9, 12, 15, 20], 1: [0, 1, 9, 12, 15, 20]},
+      ("nop", 2): {0: [0, 1, 9, 12, 15, 16, 20], 1: [0, 1, 9, 12, 15, 16, 20]},
+      ("nop", 3): {0: [0, 1, 9, 12, 15, 16, 17, 20], 1: [0, 1, 9, 12, 15, 16, 17, 20]},
+      ("nop", 4): {0: [0, 1, 9, 12, 15, 16, 17, 18, 20], 1: [0, 1, 9, 12, 15, 16, 17, 18, 20]},
+      ("nop", 5): {0: [0, 1, 9, 12, 15, 16, 17, 18, 19, 20], 1: [0, 1, 9, 12, 15, 16, 17, 18, 19, 20]},
+      ("move", 0): {0: [0, 1, 9, 12, 20], 1: [0, 1, 9, 12, 20]},
+      ("move", 1): {0: [0, 1, 9, 12, 13, 21], 1: [0, 1, 9, 12, 13, 21]},
+      ("move", 2): {0: [0, 1, 9, 12, 13, 14, 22], 1: [0, 1, 9, 12, 13, 14, 22]},
+      ("move", 3): {0: [0, 1, 9, 12, 13, 14, 15, 23], 1: [0, 1, 9, 12, 13, 14, 15, 23]},
+      ("move", 4): {0: [0, 1, 9, 12, 13, 14, 15, 16, 24], 1: [0, 1, 9, 13, 14, 15, 16, 17, 25]},
+      ("move", 5): {0: [0, 1, 9, 12, 13, 14, 15, 16, 17, 25], 1: [0, 1, 9, 14, 15, 16, 17, 18, 19, 27]},
+      ("dependent", 0): {0: [0, 1, 9, 12, 20], 1: [0, 1, 9, 12, 20]},
+      ("dependent", 1): {0: [0, 1, 9, 12, 13, 22], 1: [0, 1, 9, 12, 13, 22]},
+      ("dependent", 2): {0: [0, 1, 9, 12, 13, 14, 24], 1: [0, 1, 9, 12, 13, 14, 25]},
+      ("dependent", 3): {0: [0, 1, 9, 12, 13, 14, 15, 26], 1: [0, 1, 9, 12, 13, 14, 15, 29]},
+      ("dependent", 4): {0: [0, 1, 9, 12, 13, 14, 15, 16, 28], 1: [0, 1, 9, 13, 14, 15, 16, 17, 33]},
+      ("dependent", 5): {0: [0, 1, 9, 12, 13, 14, 15, 16, 17, 30], 1: [0, 1, 9, 14, 15, 16, 17, 19, 21, 37]},
+      ("valu", 0): {0: [0, 1, 9, 12, 20], 1: [0, 1, 9, 12, 20]},
+      ("valu", 1): {0: [0, 1, 9, 12, 13, 29], 1: [0, 1, 9, 12, 13, 29]},
+      ("valu", 2): {0: [0, 1, 9, 12, 13, 14, 30], 1: [0, 1, 9, 12, 13, 14, 30]},
+      ("valu", 3): {0: [0, 1, 9, 12, 13, 14, 15, 31], 1: [0, 1, 9, 12, 13, 14, 15, 31]},
+      ("valu", 4): {0: [0, 1, 9, 12, 13, 14, 15, 16, 32], 1: [0, 1, 9, 12, 13, 14, 15, 16, 32]},
+      ("valu", 5): {0: [0, 1, 9, 12, 13, 14, 15, 16, 17, 33], 1: [0, 1, 9, 12, 14, 15, 16, 17, 18, 34]},
+    }
+    for (gap_kind, gap_count), expected_by_slot in expected.items():
+      if gap_kind == "nop": gap = [s_nop(0) for _ in range(gap_count)]
+      elif gap_kind == "move": gap = [s_mov_b32(s[10 + i], i + 7) for i in range(gap_count)]
+      elif gap_kind == "dependent": gap = [s_lshl_b32(s[0], s[0], 2) for _ in range(gap_count)]
+      else: gap = [v_mov_b32_e32(v[4 + i], i + 1) for i in range(gap_count)]
+      body = [s_getreg_b32(s[0], wave_id), *gap, s_getreg_b32(s[1], simd_id), s_endpgm()]
+      guard = [s_getreg_b32(s[2], simd_id), s_cmpk_eq_i32(s[2], 0),
+               s_cbranch_scc0(simm16=sum(inst.size() for inst in body[:-1]) // 4)]
+      got = _instruction_events(_run_mock_trace(TraceCase(f"s_getreg_pair_gap_{gap_kind}_{gap_count}", guard + body,
+                                                          local_size=96, vgpr_count=16)))
+      first_issue = {slot: min(event.time for event in got if event.wave == slot) for slot in (0, 1)}
+      self.assertEqual(first_issue[1] - first_issue[0], 4)
+      for slot, expected_times in expected_by_slot.items():
+        with self.subTest(gap_kind=gap_kind, gap_count=gap_count, slot=slot):
+          events = [event for event in got if event.wave == slot]
+          self.assertEqual([event.time - events[0].time for event in events], expected_times)
+
+  def test_multwave_wave0_scalar_phase_issue_vectors(self):
+    wave_id = (4 << 11) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    simd_id = (1 << 11) | (8 << 6) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    expected = {
+      0: ([0, 1, 9, 12, 13, 21, 24, 25, 26, 27, 28, 29, 30, 31, 34, 35, 36, 37, 38, 39, 40, 41, 48, 49, 50, 51, 52, 53, 61],
+          [0, 1, 9, 12, 13, 21, 31, 32, 33, 35, 37, 39, 50]),
+      1: ([0, 1, 9, 12, 13, 21, 24, 25, 26, 27, 28, 29, 30, 31, 32, 35, 36, 37, 38, 39, 40, 41, 49, 50, 51, 52, 53, 54, 62],
+          [0, 1, 9, 12, 13, 21, 31, 32, 34, 36, 38, 40, 51]),
+      2: ([0, 1, 9, 12, 13, 21, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 36, 37, 38, 39, 40, 41, 50, 51, 52, 53, 54, 55, 63],
+          [0, 1, 9, 12, 13, 21, 31, 33, 35, 37, 39, 41, 52]),
+      3: ([0, 1, 9, 12, 13, 21, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 51, 52, 53, 54, 55, 56, 64],
+          [0, 1, 9, 12, 13, 21, 32, 34, 36, 38, 40, 42, 53]),
+      4: ([0, 1, 9, 12, 13, 21, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 38, 39, 40, 41, 52, 53, 54, 55, 56, 57, 65],
+          [0, 1, 9, 12, 13, 21, 33, 35, 37, 39, 41, 43, 54]),
+      5: ([0, 1, 9, 12, 13, 21, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 39, 40, 41, 53, 54, 55, 56, 57, 58, 66],
+          [0, 1, 9, 12, 13, 21, 34, 36, 38, 40, 42, 44, 55]),
+      6: ([0, 1, 9, 12, 13, 21, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 40, 41, 54, 55, 56, 57, 58, 59, 67],
+          [0, 1, 9, 12, 13, 21, 35, 37, 39, 41, 43, 45, 56]),
+      7: ([0, 1, 9, 12, 13, 21, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 41, 55, 56, 57, 58, 59, 60, 68],
+          [0, 1, 9, 12, 13, 21, 36, 38, 40, 42, 44, 46, 57]),
+      8: ([0, 1, 9, 12, 13, 21, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 56, 57, 58, 59, 60, 61, 69],
+          [0, 1, 9, 12, 13, 21, 37, 39, 41, 43, 45, 47, 58]),
+    }
+    for prefix_nops, (want0, want1) in expected.items():
+      region = [s_nop(0) for _ in range(prefix_nops)] + [s_lshl_b32(s[3], s[3], 2) for _ in range(8)] + \
+               [s_nop(0) for _ in range(8 - prefix_nops)]
+      body = [s_getreg_b32(s[0], wave_id), s_cmpk_eq_i32(s[0], 0), s_cbranch_scc0(simm16=16), *region,
+              s_getreg_b32(s[1], wave_id), *[s_mov_b32(s[10 + i], i + 7) for i in range(5)],
+              s_getreg_b32(s[4], wave_id), s_endpgm()]
+      guard = [s_getreg_b32(s[2], simd_id), s_cmpk_eq_i32(s[2], 0),
+               s_cbranch_scc0(simm16=sum(inst.size() for inst in body[:-1]) // 4)]
+      got = _instruction_events(_run_mock_trace(TraceCase(f"wave0_scalar_phase_{prefix_nops}", guard + body,
+                                                          local_size=96, vgpr_count=16)))
+      first_issue = {slot: min(event.time for event in got if event.wave == slot) for slot in (0, 1)}
+      self.assertEqual(first_issue[1] - first_issue[0], 4)
+      for slot, wanted in ((0, want0), (1, want1)):
+        with self.subTest(prefix_nops=prefix_nops, slot=slot):
+          events = [event for event in got if event.wave == slot]
+          self.assertEqual([event.time - events[0].time for event in events], wanted)
+
+  def test_multwave_inner_branch_wavepad_and_cmpk_controls(self):
+    wave_id = (4 << 11) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    simd_id = (1 << 11) | (8 << 6) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    wavepad_expected = {
+      (0, "nop", 4): {0: [0, 1, 9, 12, 13, 21, 24, 25, 26, 27, 28, 36], 1: [0, 1, 9, 12, 13, 21, 33, 41]},
+      (0, "move", 4): {0: [0, 1, 9, 12, 13, 21, 24, 25, 26, 27, 35, 43], 1: [0, 1, 9, 12, 13, 21, 32, 40]},
+      (0, "dependent", 1): {0: [0, 1, 9, 12, 13, 21, 24, 34, 42], 1: [0, 1, 9, 12, 13, 21, 31, 39]},
+      (0, "dependent", 2): {0: [0, 1, 9, 12, 13, 21, 24, 25, 36, 44], 1: [0, 1, 9, 12, 13, 21, 31, 39]},
+      (0, "dependent", 3): {0: [0, 1, 9, 12, 13, 21, 24, 25, 26, 38, 46], 1: [0, 1, 9, 12, 13, 21, 31, 39]},
+      (0, "dependent", 4): {0: [0, 1, 9, 12, 13, 21, 24, 25, 26, 27, 40, 48], 1: [0, 1, 9, 12, 13, 21, 31, 39]},
+      (0, "dependent", 5): {0: [0, 1, 9, 12, 13, 21, 24, 25, 26, 27, 28, 42, 50], 1: [0, 1, 9, 12, 13, 21, 32, 40]},
+      (0, "dependent", 6): {0: [0, 1, 9, 12, 13, 21, 24, 25, 26, 27, 28, 29, 44, 52], 1: [0, 1, 9, 12, 13, 21, 31, 41]},
+      (1, "dependent", 6): {0: [0, 1, 9, 12, 13, 21, 31, 43], 1: [0, 1, 9, 12, 13, 21, 24, 25, 26, 28, 29, 30, 44, 52]},
+    }
+    for (target, pad_kind, pad_count), expected_by_slot in wavepad_expected.items():
+      if pad_kind == "nop": pad = [s_nop(0) for _ in range(pad_count)]
+      elif pad_kind == "move": pad = [s_mov_b32(s[10 + i], i + 7) for i in range(pad_count)]
+      else: pad = [s_lshl_b32(s[0], s[0], 2) for _ in range(pad_count)]
+      body = [s_getreg_b32(s[0], wave_id), s_cmpk_eq_i32(s[0], target), s_cbranch_scc0(simm16=len(pad)),
+              *pad, s_getreg_b32(s[1], wave_id), s_getreg_b32(s[2], simd_id), s_endpgm()]
+      guard = [s_getreg_b32(s[3], simd_id), s_cmpk_eq_i32(s[3], 0),
+               s_cbranch_scc0(simm16=sum(inst.size() for inst in body[:-1]) // 4)]
+      got = _instruction_events(_run_mock_trace(TraceCase(f"wavepad_{target}_{pad_kind}_{pad_count}", guard + body, local_size=96)))
+      first_issue = {slot: min(event.time for event in got if event.wave == slot) for slot in (0, 1)}
+      self.assertEqual(first_issue[1] - first_issue[0], 4)
+      for slot, wanted in expected_by_slot.items():
+        with self.subTest(target=target, pad_kind=pad_kind, pad_count=pad_count, slot=slot):
+          events = [event for event in got if event.wave == slot]
+          self.assertEqual([event.time - events[0].time for event in events], wanted)
+
+    for pad_count, want_slot1_tail in ((0, 31), (1, 31), (2, 31), (3, 31), (4, 32), (5, 32), (6, 31)):
+      pad = [s_nop(0) for _ in range(pad_count)]
+      body = [s_getreg_b32(s[0], wave_id), s_cmpk_eq_i32(s[0], 0), s_cbranch_scc0(simm16=pad_count), *pad, s_nop(0), s_endpgm()]
+      guard = [s_getreg_b32(s[3], simd_id), s_cmpk_eq_i32(s[3], 0),
+               s_cbranch_scc0(simm16=sum(inst.size() for inst in body[:-1]) // 4)]
+      got = _instruction_events(_run_mock_trace(TraceCase(f"minimal_branchpad_0_nop_{pad_count}", guard + body, local_size=96)))
+      with self.subTest(minimal_branchpad_nop=pad_count):
+        events1 = [event for event in got if event.wave == 1]
+        self.assertEqual([event.time - events1[0].time for event in events1], [0, 1, 9, 12, 13, 21, want_slot1_tail])
+
+    # S_CMPK_EQ_I32 reads sdst as an SGPR source without clobbering sdst readiness for subsequent dependent SALUs.
+    salus = [s_lshl_b32(s[0], s[0], 2) for _ in range(5)]
+    body = [s_getreg_b32(s[0], wave_id), s_cmpk_eq_i32(s[0], 1), s_cbranch_scc0(simm16=0), *salus, s_getreg_b32(s[1], wave_id), s_endpgm()]
+    guard = [s_getreg_b32(s[2], simd_id), s_cmpk_eq_i32(s[2], 0),
+             s_cbranch_scc0(simm16=sum(inst.size() for inst in body[:-1]) // 4)]
+    got = _instruction_events(_run_mock_trace(TraceCase("branch_phase_salu_1_0_dependent", guard + body, local_size=96)))
+    for slot, wanted in ((0, [0, 1, 9, 12, 13, 21, 31, 32, 33, 34, 35, 51]),
+                         (1, [0, 1, 9, 12, 13, 21, 24, 25, 26, 33, 35, 50])):
+      events = [event for event in got if event.wave == slot]
+      self.assertEqual([event.time - events[0].time for event in events], wanted)
+
+  def test_multwave_wider_getreg_salu_ib_and_valu_sgpr_controls(self):
+    wave_id = (4 << 11) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    simd_id = (1 << 11) | (8 << 6) | HWREG_RDNA3.HW_REG_HW_ID1.value
+    expected = {
+      ("move", 2, 0): {0: [0, 1, 9, 12, 20, 21, 22, 23, 24, 35, 36, 37, 38, 39, 40, 44],
+                       1: [0, 1, 9, 12, 21, 22, 23, 24, 25, 37, 38, 39, 40, 41, 42, 46]},
+      ("move", 3, 4): {0: [0, 1, 9, 12, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 45, 46, 47, 48, 49, 50, 54],
+                       1: [0, 1, 9, 12, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 48, 49, 50, 51, 52, 53, 57]},
+      ("move", 4, 4): {0: [0, 1, 9, 12, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 46, 47, 48, 49, 50, 51, 55],
+                       1: [0, 1, 9, 12, 23, 24, 25, 26, 27, 28, 30, 31, 32, 33, 34, 50, 51, 52, 53, 54, 55, 59]},
+      ("chain", 2, 4): {0: [0, 1, 9, 12, 20, 21, 22, 23, 24, 25, 26, 27, 28, 44, 45, 46, 47, 48, 49, 53],
+                        1: [0, 1, 9, 12, 21, 22, 23, 24, 25, 27, 28, 29, 30, 46, 47, 48, 49, 50, 51, 55]},
+      ("chain", 3, 0): {0: [0, 1, 9, 12, 20, 21, 22, 23, 24, 25, 38, 39, 40, 41, 42, 44, 48],
+                        1: [0, 1, 9, 12, 22, 23, 24, 25, 27, 29, 45, 46, 47, 48, 49, 50, 54]},
+      ("chain", 4, 0): {0: [0, 1, 9, 12, 20, 21, 22, 23, 24, 25, 26, 40, 41, 42, 44, 46, 48, 52],
+                        1: [0, 1, 9, 12, 23, 24, 25, 27, 29, 31, 33, 49, 50, 51, 52, 53, 54, 58]},
+      ("chain", 4, 4): {0: [0, 1, 9, 12, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 46, 47, 48, 49, 50, 51, 55],
+                        1: [0, 1, 9, 12, 23, 24, 25, 27, 29, 31, 33, 34, 35, 36, 37, 53, 54, 55, 56, 57, 58, 62]},
+    }
+    for (salu_kind, salu_count, valu_count), expected_by_slot in expected.items():
+      extra_salu = [s_lshl_b32(s[1], s[1], 2) for _ in range(salu_count)] if salu_kind == "chain" else \
+                   [s_mov_b32(s[10 + i], i + 7) for i in range(salu_count)]
+      body = [s_getreg_b32(s[0], wave_id), s_getreg_b32(s[1], simd_id), *extra_salu,
+              s_or_b32(s[0], s[0], s[1]), s_lshl_b32(s[0], s[0], 12),
+              *[v_mov_b32_e32(v[4 + i], i + 1) for i in range(valu_count)],
+              s_getreg_b32(s[3], wave_id), s_cmpk_eq_i32(s[3], 0), s_mov_b32(s[4], 4), s_mov_b32(s[5], 128),
+              s_cselect_b32(s[6], s[4], s[5]), v_mul_lo_u32(v[8], v[0], s[6]), v_add_nc_u32_e32(v[8], s[0], v[8]), s_endpgm()]
+      guard = [s_getreg_b32(s[2], simd_id), s_cmpk_eq_i32(s[2], 0),
+               s_cbranch_scc0(simm16=sum(inst.size() for inst in body[:-1]) // 4)]
+      got = _instruction_events(_run_mock_trace(TraceCase(f"wider_getreg_{salu_kind}{salu_count}_v{valu_count}", guard + body,
+                                                          local_size=96, vgpr_count=16)))
+      first_issue = {slot: min(event.time for event in got if event.wave == slot) for slot in (0, 1)}
+      self.assertEqual(first_issue[1] - first_issue[0], 4)
+      for slot, wanted in expected_by_slot.items():
+        with self.subTest(salu_kind=salu_kind, salu_count=salu_count, valu_count=valu_count, slot=slot):
+          events = [event for event in got if event.wave == slot]
+          self.assertEqual([event.time - events[0].time for event in events], wanted)
+
+  def test_lds_operand_ready_after_valu_execution(self):
+    cases = [
+      (TraceCase("att_lds_after_vmov_imm", [v_mov_b32_e32(v[0], 0), ds_store_b32(addr=v[0], data0=v[0]),
+                                               ds_load_b32(vdst=v[1], addr=v[0]), s_waitcnt(0), s_endpgm()], local_size=32),
+       [("INST", 15, "LDS_WR_2"), ("INST", 16, "LDS_RD"), ("IMMEDIATE", 33, None)]),
+      (TraceCase("att_lds_after_vmov_copy", [v_mov_b32_e32(v[0], 0), v_mov_b32_e32(v[1], v[0]),
+                                               ds_store_b32(addr=v[1], data0=v[0]), ds_load_b32(vdst=v[2], addr=v[1]),
+                                               s_waitcnt(0), s_endpgm()], local_size=32),
+       [("INST", 21, "LDS_WR_2"), ("INST", 22, "LDS_RD"), ("IMMEDIATE", 39, None)]),
+      (TraceCase("att_lds_after_vadd", [v_mov_b32_e32(v[0], 0), v_mov_b32_e32(v[1], 0), v_add_f32_e32(v[2], v[0], v[1]),
+                                         ds_store_b32(addr=v[2], data0=v[0]), ds_load_b32(vdst=v[3], addr=v[2]),
+                                         s_waitcnt(0), s_endpgm()], local_size=32),
+       [("INST", 21, "LDS_WR_2"), ("INST", 22, "LDS_RD"), ("IMMEDIATE", 39, None)]),
+      (TraceCase("att_lds_load_only", [v_mov_b32_e32(v[0], 0), ds_load_b32(vdst=v[1], addr=v[0]), s_waitcnt(0), s_endpgm()], local_size=32),
+       [("INST", 15, "LDS_RD"), ("IMMEDIATE", 29, None)]),
+      (TraceCase("att_lds_store_only", [v_mov_b32_e32(v[0], 0), ds_store_b32(addr=v[0], data0=v[0]), s_waitcnt(0), s_endpgm()], local_size=32),
+       [("INST", 15, "LDS_WR_2"), ("IMMEDIATE", 31, None)]),
+    ]
+    # ATT issue timestamps (time + stall), rebased to the first vector instruction, from gfx1100 captures on 2026-12-17.
+    for case, expected in cases:
+      with self.subTest(name=case.name):
+        got = [(e.kind, e.time, e.op) for e in _timed_events(_run_mock_trace(case)) if e.kind == "IMMEDIATE" or e.op in {"LDS_WR_2", "LDS_RD"}]
+        self.assertListEqual(got, expected)
+
   def test_composition_timing(self):
     for name, (case, expected) in COMPOSITION_CASES.items():
       with self.subTest(name=name): self.assertListEqual([e.time for e in _timed_events(_run_mock_trace(case))], expected)
@@ -1346,6 +1825,130 @@ class TestSQTTCycleModel(unittest.TestCase):
     for name, (case, expected) in EXEC_COMPOSITION_CASES.items():
       with self.subTest(name=name):
         self.assertListEqual([e.time for e in _timed_events(_run_mock_trace(case)) if e.kind in {"ALUEXEC", "VMEMEXEC"}], expected)
+
+  def test_lds_att_waitcnt_issue_cycles(self):
+    # gfx1100 ATT single-op captures, cycles from LDS issue to the following S_WAITCNT.
+    expected = {"lds_store_addtid_waitcnt": 14, "lds_load_addtid_waitcnt": 14, "lds_load_b64_waitcnt": 16,
+                "lds_load_b96_waitcnt": 19, "lds_load_b128_waitcnt": 20, "lds_permute_waitcnt": 18,
+                "lds_swizzle_waitcnt": 14, "lds_store_2addr_b32_waitcnt": 18, "lds_store_2addr_b64_waitcnt": 22,
+                "lds_load_2addr_b64_waitcnt": 18, "lds_add_u32_waitcnt": 16, "lds_add_rtn_u64_waitcnt": 19,
+                "lds_cmpstore_b64_waitcnt": 22, "lds_store_b64": 18, "lds_store_b96": 21, "lds_store_b128": 22}
+    for name, wait_cycle in expected.items():
+      with self.subTest(name=name):
+        wait_times = [event.time for event in _timed_events(_run_mock_trace(CASES[name][0])) if event.kind == "IMMEDIATE"]
+        self.assertEqual(wait_times, [wait_cycle])
+
+  def test_lds_store_lane_address_bank_conflicts(self):
+    # One-wave gfx1100 ATT stride sweep, with wait cycles measured from each store issue.
+    expected = {
+      32: {0:16, 4:16, 8:17, 12:16, 16:19, 24:17, 32:23, 64:31, 96:23, 128:47},
+      64: {0:18, 4:48, 8:18, 12:48, 16:20, 24:18, 32:24, 64:32, 96:24, 128:48},
+      96: {0:21, 4:49, 8:49, 12:49, 16:21, 24:49, 32:25, 64:33, 96:25, 128:49},
+      128:{0:22, 4:50, 8:50, 12:50, 16:22, 24:50, 32:26, 64:34, 96:26, 128:50},
+    }
+    stores = {32: lambda: ds_store_b32(addr=v[8], data0=v[4]), 64: lambda: ds_store_b64(addr=v[8], data0=v[4:5]),
+              96: lambda: ds_store_b96(addr=v[8], data0=v[4:6]), 128: lambda: ds_store_b128(addr=v[8], data0=v[4:7])}
+    for width, strides in expected.items():
+      instructions = [s_getreg_b32(s[0], (4 << 11) | 23), s_getreg_b32(s[1], (1 << 11) | (8 << 6) | 23),
+                      s_lshl_b32(s[1], s[1], 2), s_or_b32(s[0], s[0], s[1]), s_lshl_b32(s[0], s[0], 12)] + \
+                     [v_mov_b32_e32(v[i], i + 1) for i in range(4, 8)]
+      waits = []
+      for stride, cycles in strides.items():
+        instructions += [v_mul_lo_u32(v[8], v[0], stride), v_add_nc_u32_e32(v[8], s[0], v[8])]
+        store = stores[width]()
+        store_pc = sum(inst.size() for inst in instructions)
+        wait_pc = store_pc + store.size()
+        instructions += [store, s_waitcnt(simm16=0)]
+        waits.append((stride, store_pc, wait_pc, cycles))
+      instructions.append(s_endpgm())
+      case = TraceCase(f"lds_store_b{width}_bank_conflicts", instructions, local_size=32, vgpr_count=10)
+      code = b"".join(inst.to_bytes() for inst in case.instructions)
+      buf = (ctypes.c_char * len(code))(*code)
+      sqtt_traces.clear()
+      with Context(PROFILE=1):
+        run_asm(ctypes.addressof(buf), len(code), 1, 1, 1, case.local_size, 1, 1, 0, rsrc2=0x19c | (128 << 15))
+      self.assertEqual(len(sqtt_traces), 1)
+      events = _timed_events(normalize_mock_trace(sqtt_traces.pop(), case.instructions))
+      for stride, store_pc, wait_pc, cycles in waits:
+        with self.subTest(width=width, stride=stride):
+          store_event = next(event for event in events if event.kind == "INST" and event.pc == store_pc)
+          wait_event = next(event for event in events if event.kind == "IMMEDIATE" and event.pc == wait_pc)
+          self.assertEqual(wait_event.time - store_event.time, cycles)
+
+  def test_lds_store_bank_conflict_queue_overlap(self):
+    # Repeated gfx1100 ATT captures: the final store determines its own wait point, even with a prior store pending.
+    cases = {
+      32: (4, lambda: ds_store_b32(addr=v[8], data0=v[4]), 16, 47),
+      64: (8, lambda: ds_store_b64(addr=v[8], data0=v[4:5]), 18, 48),
+      96: (16, lambda: ds_store_b96(addr=v[8], data0=v[4:6]), 21, 49),
+      128:(16, lambda: ds_store_b128(addr=v[8], data0=v[4:7]), 22, 50),
+    }
+    for width, (safe_stride, make_store, safe_wait, conflict_wait) in cases.items():
+      instructions = [s_getreg_b32(s[0], (4 << 11) | 23), s_getreg_b32(s[1], (1 << 11) | (8 << 6) | 23),
+                      s_lshl_b32(s[1], s[1], 2), s_or_b32(s[0], s[0], s[1]), s_lshl_b32(s[0], s[0], 12)] + \
+                     [v_mov_b32_e32(v[i], i + 1) for i in range(4, 8)]
+      waits = []
+      for first_stride, second_stride, expected in [(128, 128, conflict_wait), (128, safe_stride, safe_wait),
+                                                    (safe_stride, 128, conflict_wait), (0, 0, safe_wait)]:
+        instructions += [v_mul_lo_u32(v[8], v[0], first_stride), v_add_nc_u32_e32(v[8], s[0], v[8])]
+        instructions.append(make_store())
+        instructions += [s_add_u32(s[2], s[0], 4096), v_mul_lo_u32(v[8], v[0], second_stride),
+                         v_add_nc_u32_e32(v[8], s[2], v[8])]
+        store_pc = sum(inst.size() for inst in instructions)
+        instructions.append(make_store())
+        wait_pc = sum(inst.size() for inst in instructions)
+        instructions.append(s_waitcnt(simm16=0))
+        waits.append((first_stride, second_stride, store_pc, wait_pc, expected))
+      instructions.append(s_endpgm())
+      case = TraceCase(f"lds_store_b{width}_queue_overlap", instructions, local_size=32, vgpr_count=10)
+      code = b"".join(inst.to_bytes() for inst in case.instructions)
+      buf = (ctypes.c_char * len(code))(*code)
+      sqtt_traces.clear()
+      with Context(PROFILE=1):
+        run_asm(ctypes.addressof(buf), len(code), 1, 1, 1, case.local_size, 1, 1, 0, rsrc2=0x19c | (128 << 15))
+      self.assertEqual(len(sqtt_traces), 1)
+      events = _timed_events(normalize_mock_trace(sqtt_traces.pop(), case.instructions))
+      for first_stride, second_stride, store_pc, wait_pc, cycles in waits:
+        with self.subTest(width=width, first_stride=first_stride, second_stride=second_stride):
+          store_event = next(event for event in events if event.kind == "INST" and event.pc == store_pc)
+          wait_event = next(event for event in events if event.kind == "IMMEDIATE" and event.pc == wait_pc)
+          self.assertEqual(wait_event.time - store_event.time, cycles)
+
+  def test_lds_store_crosswave_bank_serialization(self):
+    # RX 7900 XTX ATT two-wave controls: a prior same-bank wave adds 23 cycles to the later wave's wait.
+    expected_base = {32:16, 64:18, 96:21, 128:22}
+    stores = {32: lambda: ds_store_b32(addr=v[8], data0=v[4]), 64: lambda: ds_store_b64(addr=v[8], data0=v[4:5]),
+              96: lambda: ds_store_b96(addr=v[8], data0=v[4:6]), 128: lambda: ds_store_b128(addr=v[8], data0=v[4:7])}
+    for width, base in expected_base.items():
+      safe = (1 << (((width + 31) // 32 - 1).bit_length())) * 4
+      bank_span = 1 << (((width + 31) // 32 - 1).bit_length())
+      for label, wave0_stride, wave1_stride in (("safe_conflict", safe, 128), ("conflict_safe", 128, safe),
+                                                 ("safe_safe", safe, safe), ("conflict_conflict", 128, 128)):
+        body = [s_getreg_b32(s[0], (4 << 11) | 23), s_getreg_b32(s[1], (1 << 11) | (8 << 6) | 23),
+                s_lshl_b32(s[1], s[1], 2), s_or_b32(s[0], s[0], s[1]), s_lshl_b32(s[0], s[0], 12),
+                *[v_mov_b32_e32(v[i], i + 1) for i in range(4, 8)], s_getreg_b32(s[3], (4 << 11) | 23),
+                s_cmpk_eq_i32(s[3], 0), s_mov_b32(s[4], wave0_stride), s_mov_b32(s[5], wave1_stride),
+                s_cselect_b32(s[6], s[4], s[5]), v_mul_lo_u32(v[8], v[0], s[6]), v_add_nc_u32_e32(v[8], s[0], v[8]),
+                stores[width](), s_waitcnt(simm16=0), s_endpgm()]
+        simd_field = (1 << 11) | (8 << 6) | 23
+        branch_words = sum(inst.size() for inst in body[:-1]) // 4
+        instructions = [s_getreg_b32(s[2], simd_field), s_cmpk_eq_i32(s[2], 0), s_cbranch_scc0(simm16=branch_words)] + body
+        store_pc = sum(inst.size() for inst in instructions[:-3])
+        wait_pc = store_pc + instructions[-3].size()
+        case = TraceCase(f"lds_store_b{width}_{label}", instructions, local_size=96, vgpr_count=10)
+        code = b"".join(inst.to_bytes() for inst in case.instructions)
+        buf = (ctypes.c_char * len(code))(*code)
+        sqtt_traces.clear()
+        with Context(PROFILE=1): run_asm(ctypes.addressof(buf), len(code), 1, 1, 1, case.local_size, 1, 1, 0, rsrc2=0x19c | (128 << 15))
+        events = _timed_events(normalize_mock_trace(sqtt_traces.pop(), instructions))
+        wave0_gap = expected_base[width] if wave0_stride == safe else expected_base[width] + 32 - bank_span
+        wave1_gap = expected_base[width] + (23 if wave0_stride == 128 else 0) + \
+                    (max(0, 15 - bank_span) if wave1_stride == 128 else 0)
+        for slot, cycles in ((0, wave0_gap), (1, wave1_gap)):
+          with self.subTest(width=width, order=label, slot=slot):
+            store_event = next(event for event in events if event.kind == "INST" and event.pc == store_pc and event.wave == slot)
+            wait_event = next(event for event in events if event.kind == "IMMEDIATE" and event.pc == wait_pc and event.wave == slot)
+            self.assertEqual(wait_event.time - store_event.time, cycles)
 
   def test_large_delta_packet(self):
     blob = _run_mock_blob(CASES["lds_roundtrip"][0])
@@ -1380,6 +1983,26 @@ class TestSQTTCycleModel(unittest.TestCase):
         got = _instruction_events(_run_mock_trace(MULTIWAVE_CASES[name]))
         self.assertEqual([event.wave for event in got], expected)
 
+  def test_multi_wave_barrier_issue_order(self):
+    case = TraceCase("multi_wave_barrier_issue_order", [s_load_b64(s[0:1], s[0:1], soffset=NULL), s_waitcnt_lgkmcnt(sdst=NULL, simm16=0),
+                       s_add_u32(s[2], s[2], 1), s_barrier(), *[s_add_u32(s[2], s[2], 1) for _ in range(4)], s_endpgm()], local_size=128)
+    kernargs = (ctypes.c_uint64 * 1)(0)
+    got = [(event.wave, event.pc, event.kind) for event in _instruction_events(_run_mock_trace(case, ctypes.addressof(kernargs)))]
+    self.assertEqual(got[:12], [(0, 0, "INST"), (1, 0, "INST"), (0, 8, "IMMEDIATE"), (0, 12, "INST"), (1, 8, "IMMEDIATE"),
+                               (1, 12, "INST"), (0, 16, "INST"), (1, 16, "INST"), (0, 20, "INST"), (0, 24, "INST"),
+                               (1, 20, "INST"), (1, 24, "INST")])
+    self.assertEqual(got[12:16], [(0, 28, "INST"), (0, 32, "INST"), (1, 28, "INST"), (1, 32, "INST")])
+
+  def test_multiwave_scalar_wait_overlaps_vector_issue(self):
+    builder = RDNA3SQTTTraceBuilder(workgroup_waves=2)
+    builder.emit(0, s_waitcnt_lgkmcnt(sdst=NULL, simm16=0), None)
+    builder.emit(0, v_mov_b32_e32(v[0], 0), None)
+    builder.emit(2, s_waitcnt_lgkmcnt(sdst=NULL, simm16=0), None)
+    builder.finish(0)
+    builder.finish(2)
+    events = [(type(pkt).__name__, pkt.wave, pkt._time) for pkt in decode(builder.finalize()) if isinstance(pkt, (IMMEDIATE, VALUINST))]
+    self.assertEqual(events, [("IMMEDIATE", 0, 2), ("VALUINST", 0, 3), ("IMMEDIATE", 1, 3)])
+
   def test_multi_wave_execution(self):
     for name, expected in MULTIWAVE_EXEC_TIMES.items():
       with self.subTest(name=name):
@@ -1388,6 +2011,14 @@ class TestSQTTCycleModel(unittest.TestCase):
         exec_events = [event for event in trace if event.kind in {"ALUEXEC", "VMEMEXEC"}]
         self.assertEqual([event.time - base for event in exec_events], expected)
         if name == "multi_wave_lds": self.assertEqual([event.op for event in exec_events], ["LDS"] * 4 + ["LDS_ALT"] * 4 + ["LDS"] * 4)
+
+  def test_multiwave_lds_issue_gap_is_filled(self):
+    case = TraceCase("multiwave_lds_issue_gap", [v_mov_b32_e32(v[0], 0), ds_load_b64(vdst=v[2:3], addr=v[0]), s_waitcnt(),
+                       s_endpgm()], local_size=96)
+    got = [(event.wave, event.kind, event.time) for event in _timed_events(_run_mock_trace(case))
+           if event.wave is not None and event.kind in {"INST", "VALUINST", "IMMEDIATE"}]
+    self.assertEqual(got, [(0, "VALUINST", 0), (1, "VALUINST", 4), (0, "INST", 15), (1, "INST", 19),
+                           (0, "IMMEDIATE", 31), (1, "IMMEDIATE", 35)])
 
 @unittest.skipUnless(getenv("SQTT_CYCLE_HW", 0), "set SQTT_CYCLE_HW=1 to run hardware SQTT cycle comparisons")
 class TestSQTTHardwareCycle(unittest.TestCase):

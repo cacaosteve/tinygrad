@@ -1,0 +1,1 @@
+[rocprofv3] Fatal error: rocprof-trace-decoder library path not found in ['/tmp/rdna3-sqtt-validation-20261217-227c06c34/profiler-venv/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocprofiler-sdk']

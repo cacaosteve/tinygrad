@@ -1,0 +1,7 @@
+"CodeObj","Vaddr","Instruction","Hitcount","Latency","Stall","Idle","Source"
+1,5376,"; sqtt_multwave_uniform_branchpad_valu0",0,0,0,0,""
+1,5376,"s_getreg_b32 s2, hwreg(HW_REG_HW_ID1, 8, 2)",2,2,0,2590,""
+1,5380,"s_cmpk_eq_i32 s2, 0x0",2,2,0,0,""
+1,5384,"s_cbranch_scc0 1",2,2,0,14,""
+1,5388,"s_getreg_b32 s1, hwreg(HW_REG_HW_ID1, 0, 5)",2,2,0,4,""
+1,5392,"s_endpgm",2,16,0,0,""

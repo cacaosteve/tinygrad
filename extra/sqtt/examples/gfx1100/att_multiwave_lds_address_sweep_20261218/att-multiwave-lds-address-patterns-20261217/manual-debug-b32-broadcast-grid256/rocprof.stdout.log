@@ -1,0 +1,5 @@
+W1218 01:25:11.148272    9416 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.035329 sec
+aqlprofile API table load failed: HSA_STATUS_ERROR: A generic error has occurred.
+*** SIGABRT received at time=1797575111 on cpu 9 ***
+[symbolize_elf.inc : 379] RAW: Unable to get high fd: rc=0, limit=1024
+PC: @     0x778bf3e9ec0c  (unknown)  pthread_kill

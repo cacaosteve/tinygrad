@@ -64,8 +64,11 @@ from tinygrad.runtime.autogen.amd.rdna3.str_pcode import PCODE as PCODE_RDNA3
 from tinygrad.runtime.autogen.amd.rdna4.str_pcode import PCODE as PCODE_RDNA4
 from tinygrad.runtime.autogen.amd.cdna.str_pcode import PCODE as PCODE_CDNA
 from tinygrad.runtime.autogen.amd.rdna3 import ins as ir3
+from tinygrad.runtime.autogen.amd.rdna3.enum import HWREG as HWREG_RDNA3
 from tinygrad.runtime.autogen.amd.rdna4 import ins as ir4
+from tinygrad.runtime.autogen.amd.rdna4.enum import HWREG as HWREG_RDNA4
 from tinygrad.runtime.autogen.amd.cdna import ins as irc
+from tinygrad.runtime.autogen.amd.cdna.enum import HWREG as HWREG_CDNA
 from tinygrad.renderer.amd.dsl import VCC_LO, EXEC_LO, SCC, ttmp, Inst
 from tinygrad.runtime.autogen.amd.common import Fmt, OpType
 from test.amd.helpers import decode_dpp16
@@ -74,7 +77,7 @@ from test.mockgpu.amd.pcode import parse_pcode, _FUNCS, _set_bits, _to_bool, _to
 MASK32 = 0xFFFFFFFF
 
 # SQTT encoder lives in sqtt_enc.py; traces are consumed by amdgpu.py
-from test.mockgpu.amd.sqtt_enc import make_encoder as _make_sqtt_encoder
+from test.mockgpu.amd.sqtt_enc import _CU_SIMDS as _SQTT_SIMD_COUNT, _vgpr_offsets, make_encoder as _make_sqtt_encoder
 sqtt_traces: list[bytes] = []
 
 def _c(val, dtype=dtypes.uint32): return UOp.const(val, dtype)
@@ -122,6 +125,9 @@ def _iattr(inst, name: str, default: int = 0) -> int:
 PC_LO_IDX, PC_HI_IDX, SCRATCH_STRIDE_IDX = 256, 257, 259
 # SGPR buffer: 0-127 = SGPRs, 128-255 = inline constants, 256-259 = special registers
 SGPR_COUNT = 260
+# S_GETREG addresses HW registers by their ISA ID (0..63); keep them after SGPRs/specials.
+HWREG_BASE, HWREG_COUNT = SGPR_COUNT, 64
+SGPR_BUFFER_COUNT = HWREG_BASE + HWREG_COUNT
 # Sentinel PC value for s_endpgm
 ENDPGM_PC = 0xFFFFFFFFFFFFFFFF
 
@@ -293,7 +299,7 @@ def _int_clamp(op_name: str, srcs: dict) -> UOp | None:
 class _Ctx:
   """Context for instruction compilation - holds buffers and helpers."""
   __slots__ = ('inst_size', 'dyn_fields', '_axis_id', 'wave_size', 'vgpr', 'accvgpr')
-  sgpr = UOp.param(0, dtypes.uint32, (SGPR_COUNT,))
+  sgpr = UOp.param(0, dtypes.uint32, (SGPR_BUFFER_COUNT,))
   vmem = UOp.param(2, dtypes.uint32, (1 << 46,))
   lds = UOp.param(3, dtypes.uint32, (16384,))
   scratch = UOp.param(4, dtypes.uint8, (1 << 30,))
@@ -706,12 +712,12 @@ def _compile_sop(inst: ir3.SOP1|ir3.SOP2|ir3.SOPC|ir3.SOPK|ir4.SOP1|ir4.SOP2|ir4
     srcs: dict[str, UOp|int] = {'S0': s0, 'S1': simm16_sext, 'SIMM16': simm16_sext, 'D0': ctx.rsgpr_dyn(sdst_off)}
     dst_off, dst_size = sdst_off, bits['d'] // 32
     # S_GETREG_B32: extract bits from HW register. Handle as special case since HW_REGISTERS is not a normal variable.
-    # HW register values are stored at SGPR[SGPR_COUNT-16 + hwRegId] by _init_wave.
+    # HW register values are stored at SGPR[HWREG_BASE + hwRegId] by _init_wave.
     if 'GETREG' in op_name:
       hw_reg_id = simm16.cast(dtypes.uint32) & _c(0x3F)
       offset = (simm16.cast(dtypes.uint32) >> _c(6)) & _c(0x1F)
       size = ((simm16.cast(dtypes.uint32) >> _c(11)) & _c(0x1F)) + _c(1)
-      hw_val = ctx.rsgpr_dyn(_c(SGPR_COUNT - 16) + hw_reg_id)
+      hw_val = ctx.rsgpr_dyn(_c(HWREG_BASE) + hw_reg_id)
       mask = (_c(1) << size) - _c(1)
       result = (hw_val >> offset) & mask
       return UOp.sink(ctx.wsgpr_dyn(sdst_off, result), *ctx.inc_pc())
@@ -1818,6 +1824,9 @@ _BARRIER_OPS = {ir3.SOPPOp.S_BARRIER, irc.SOPPOp.S_BARRIER}
 if hasattr(ir4.SOPPOp, 'S_BARRIER_WAIT'): _BARRIER_OPS.add(ir4.SOPPOp.S_BARRIER_WAIT)
 _BARRIER_SOP1_OPS: set = set()
 if hasattr(ir4.SOP1Op, 'S_BARRIER_SIGNAL'): _BARRIER_SOP1_OPS.add(ir4.SOP1Op.S_BARRIER_SIGNAL)
+_ASYNC_MEM_TYPES = tuple(t for mod in (ir3, ir4, irc) for name in ('DS', 'SMEM', 'FLAT', 'GLOBAL', 'MUBUF', 'MTBUF', 'MIMG')
+                         if (t:=getattr(mod, name, None)) is not None)
+_SYNC_ISSUE_QUANTUM = 2
 _BRANCH_OPS: set[int] = {op.value for op in (ir3.SOPPOp.S_BRANCH, ir3.SOPPOp.S_CBRANCH_SCC0, ir3.SOPPOp.S_CBRANCH_SCC1,
   ir3.SOPPOp.S_CBRANCH_VCCZ, ir3.SOPPOp.S_CBRANCH_VCCNZ, ir3.SOPPOp.S_CBRANCH_EXECZ, ir3.SOPPOp.S_CBRANCH_EXECNZ)}
 
@@ -1846,7 +1855,7 @@ class WaveState:
     self.n_lanes, self.wave_size = n_lanes, wave_size
     vgpr_size = 256 * wave_size
     self.vgpr_buf = Buffer('CPU', vgpr_size, dtypes.uint32).ensure_allocated()
-    self.sgpr_buf = Buffer('CPU', SGPR_COUNT, dtypes.uint32).ensure_allocated()
+    self.sgpr_buf = Buffer('CPU', SGPR_BUFFER_COUNT, dtypes.uint32).ensure_allocated()
     # CDNA (wave64) has separate ACCVGPR file; RDNA shares with VGPR
     if wave_size == 64:
       self.accvgpr_buf = Buffer('CPU', vgpr_size, dtypes.uint32).ensure_allocated()
@@ -1857,7 +1866,7 @@ class WaveState:
     self._sgpr_mv = self.sgpr_buf.as_memoryview(force_zero_copy=True).cast('I')
     # Zero memory using ctypes memset (much faster than Python loops)
     ctypes.memset(self.vgpr_buf._buf.va_addr, 0, vgpr_size * 4)
-    ctypes.memset(self.sgpr_buf._buf.va_addr, 0, SGPR_COUNT * 4)
+    ctypes.memset(self.sgpr_buf._buf.va_addr, 0, SGPR_BUFFER_COUNT * 4)
     # Pre-populate inline constants at indices 128-255
     for i in range(65): self._write_sgpr(128 + i, i)  # 128-192: integers 0-64
     for i in range(16): self._write_sgpr(193 + i, (-(i + 1)) & MASK32)  # 193-208: -1 to -16
@@ -1915,11 +1924,17 @@ def _init_wave(lib: int, wave_start: int, total_threads: int, lx: int, ly: int, 
     tid = wave_start + lane
     st._write_vgpr(0, lane, ((tid // (lx * ly)) << 20) | (((tid // lx) % ly) << 10) | (tid % lx))
   st._write_sgpr(SCRATCH_STRIDE_IDX, scratch_size)
-  # Store HW register values at SGPR[SGPR_COUNT-16 .. SGPR_COUNT-1] for s_getreg_b32 emulation.
-  # HW_ID (hwRegId=4): WAVE_ID[3:0], SIMD_ID[5:4], PIPE_ID[7:6], CU_ID[11:8], ...
+  # Store HW register values at SGPR[HWREG_BASE + HWREG_ID] for s_getreg_b32 emulation.
   wave_idx = wave_start // wave_size  # wave index within this workgroup (0, 1, 2, 3 for 256 threads / 64 wave_size)
-  hw_id = (wave_idx & 0xF) | ((wave_idx & 0x3) << 4)  # WAVE_ID = wave_idx, SIMD_ID = wave_idx % 4
-  st._write_sgpr(SGPR_COUNT - 16 + 4, hw_id)  # HW_REGISTERS[4] = HW_ID
+  if arch.startswith("cdna"):
+    hw_reg_id = HWREG_CDNA.HW_REG_HW_ID.value
+    hw_id = (wave_idx & 0xF) | ((wave_idx & 0x3) << 4)
+  else:
+    hw_reg_id = (HWREG_RDNA4.HW_REG_WAVE_HW_ID1 if arch == "rdna4" else HWREG_RDNA3.HW_REG_HW_ID1).value
+    wave_id, simd_id = divmod(wave_idx, _SQTT_SIMD_COUNT)
+    # RDNA3/4 HW_ID1: WAVE_ID[4:0], SIMD_ID[9:8], WGP_ID[13:10], SA_ID[16], SE_ID[20:18], ...
+    hw_id = (wave_id & 0x1F) | ((simd_id & 0x3) << 8)
+  st._write_sgpr(HWREG_BASE + hw_reg_id, hw_id)
   return st
 
 def run_asm(lib: int, lib_sz: int, gx: int, gy: int, gz: int, lx: int, ly: int, lz: int, args_ptr: int, rsrc2: int = 0x19c,
@@ -1961,27 +1976,68 @@ def run_asm(lib: int, lib_sz: int, gx: int, gy: int, gz: int, lx: int, ly: int, 
                          ctypes.c_uint64(vmem_buf._buf.va_addr), ctypes.c_uint64(lds_buf._buf.va_addr),
                          ctypes.c_uint64(scratch_buf._buf.va_addr if scratch_buf else 0),
                          ctypes.c_uint64(st.accvgpr_buf._buf.va_addr)]))
-    done = [False] * len(waves)
+    done, barrier_wait, wait_blocked, pending_async, resume_quantum = ([False] * len(waves), [False] * len(waves), [False] * len(waves),
+                                                                       [False] * len(waves), [0] * len(waves))
+    interleave = False
+    instruction_counts = [0] * len(waves)
     for _ in range(10_000_000):
       if all(done): return
-      for wi, (st, c_bufs) in enumerate(waves):
-        if done[wi]: continue
-        # Run this wave until barrier or endpgm
+      runnable = [wi for wi in range(len(waves)) if not done[wi] and not barrier_wait[wi] and not wait_blocked[wi]]
+      if not runnable:
+        waiters = [wi for wi in range(len(waves)) if wait_blocked[wi]]
+        if waiters:
+          interleave = True
+          for wi in waiters: wait_blocked[wi] = False
+        elif all(done[wi] or barrier_wait[wi] for wi in range(len(waves))):
+          interleave = True
+          for wi in range(len(waves)):
+            if barrier_wait[wi]: barrier_wait[wi] = False
+        else: raise RuntimeError("workgroup has no runnable waves but is not at a wait or barrier")
+        continue
+      for wi in runnable:
+        st, c_bufs = waves[wi]
+        if interleave and not resume_quantum[wi]: resume_quantum[wi] = _SYNC_ISSUE_QUANTUM
         for _ in range(1_000_000):
           pc = st.pc
           if pc == ENDPGM_PC:
             done[wi] = True
             if tracing: sqtt_finish(wi)
             break
+          if instruction_counts[wi] >= 1_000_000: raise RuntimeError("exceeded 1M instructions in single wave, likely infinite loop")
+          instruction_counts[wi] += 1
           fxn, globals_list, is_barrier, inst = _ensure_compiled(pc)
+          wait_name = inst.op.name if isinstance(inst, (ir3.SOPP, ir4.SOPP, irc.SOPP, ir3.SOPK, ir4.SOPK, irc.SOPK)) else ""
+          is_wait = wait_name in {'S_WAITCNT', 'S_WAITCNT_LGKMCNT', 'S_WAIT_IDLE'} and \
+            (wait_name == 'S_WAIT_IDLE' or getattr(inst, "simm16", 0) == 0)
+          if is_wait and pending_async[wi]:
+            wait_blocked[wi], pending_async[wi], resume_quantum[wi] = True, False, _SYNC_ISSUE_QUANTUM
+            break
           if DEBUG >= 5: print(f"  exec gid=({gidx},{gidy},{gidz}) w={wi} PC={pc - lib}: {inst!r}", flush=True)
+          inst_op = inst.op.value if hasattr(inst, 'op') else 0
+          zero_scc0_taken = (tracing and inst_op == ir3.SOPPOp.S_CBRANCH_SCC0.value and getattr(inst, 'simm16', 0) == 0
+                             and st._read_sgpr(SCC.offset) == 0)
           fxn(*[c_bufs[g] for g in globals_list])
           if tracing:
-            inst_op = inst.op.value if hasattr(inst, 'op') else 0
-            sqtt_emit(wi, inst, (st.pc != ENDPGM_PC and st.pc != pc + inst.size()) if inst_op in _BRANCH_OPS else None)
-          if is_barrier: break  # s_barrier hit: PC already advanced past it, pause this wave
+            lds_addresses = None
+            op_name = inst.op.name if hasattr(inst, "op") and hasattr(inst.op, "name") else ""
+            if isinstance(inst, (ir3.DS, ir4.DS, irc.DS)) and op_name in {"DS_STORE_B32", "DS_STORE_B64", "DS_STORE_B96", "DS_STORE_B128"}:
+              if len(addr_regs:=_vgpr_offsets(getattr(inst, "addr", None))) == 1:
+                addr_reg = next(iter(addr_regs))
+                exec_mask = st._read_sgpr(EXEC_LO.offset) | (st._read_sgpr(EXEC_LO.offset + 1) << 32)
+                offset = int(getattr(inst, "offset0", 0) or 0)
+                lds_addresses = tuple((st._read_vgpr(addr_reg, lane) + offset) & MASK32
+                                      for lane in range(st.n_lanes) if exec_mask & (1 << lane))
+            branch_taken = (st.pc != ENDPGM_PC and st.pc != pc + inst.size()) if inst_op in _BRANCH_OPS else None
+            if inst_op == ir3.SOPPOp.S_CBRANCH_SCC0.value and getattr(inst, 'simm16', 0) == 0: branch_taken = zero_scc0_taken
+            sqtt_emit(wi, inst, branch_taken, lds_addresses)
+          if is_barrier:
+            barrier_wait[wi], pending_async[wi], resume_quantum[wi] = True, False, _SYNC_ISSUE_QUANTUM
+            break
+          if resume_quantum[wi]:
+            resume_quantum[wi] -= 1
+            if not resume_quantum[wi]: break
+          if isinstance(inst, _ASYNC_MEM_TYPES): pending_async[wi] = True
         else: raise RuntimeError("exceeded 1M instructions in single wave, likely infinite loop")
-      # All waves have either hit barrier or endpgm — release barrier waves for next round
     raise RuntimeError("exceeded 10M total scheduling rounds")
 
   # Set DAZ+FTZ during emulator execution, restore afterward to avoid breaking hypothesis tests

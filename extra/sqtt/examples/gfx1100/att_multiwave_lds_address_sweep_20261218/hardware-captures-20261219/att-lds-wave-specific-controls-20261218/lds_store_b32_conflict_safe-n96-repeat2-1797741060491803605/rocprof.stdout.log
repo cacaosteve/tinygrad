@@ -1,0 +1,27 @@
+W20261219 23:31:00.745951 136850076090496 rocprofiler_register.cpp:442] librocprofiler-sdk.so failed to load
+W20261219 23:31:00.745956 136850076090496 rocprofiler_register.cpp:500] librocprofiler-sdk.so (handle=0) did not contain 'rocprofiler_set_api_table' symbol
+F20261219 23:31:00.745958 136850076090496 rocprofiler_register.cpp:366] rocprofiler_set_api_table not found. Tried to dlopen librocprofiler-sdk.so
+    @     0x7c76d6a67bca  google::LogMessage::Fail()
+    @     0x7c76d6a693e3  google::LogMessageFatal::~LogMessageFatal()
+    @     0x7c76d6a3a85e  (anonymous namespace)::rocp_reg_scan_for_tools()
+    @     0x7c76d6a3c5f1  rocprofiler_register_library_api_table
+    @     0x7c76c9f35c16  (/home/admin441766/.cache/uv/archive-v0/3QfQJ6VBfQrWo5Oe/_rocm_sdk_core/lib/libamdhip64.so.7+0x535c15)
+    @     0x7c76c9f33e5a  (/home/admin441766/.cache/uv/archive-v0/3QfQJ6VBfQrWo5Oe/_rocm_sdk_core/lib/libamdhip64.so.7+0x533e59)
+    @     0x7c76c9f6cb41  hipInit
+    @     0x7c76e4400b16  (/usr/lib/x86_64-linux-gnu/libffi.so.8.1.4+0x7b15)
+    @     0x7c76e43fd3ef  (/usr/lib/x86_64-linux-gnu/libffi.so.8.1.4+0x43ee)
+    @     0x7c76e44000be  ffi_call
+    @     0x7c76e424c11c  (/usr/lib/python3.12/lib-dynload/_ctypes.cpython-312-x86_64-linux-gnu.so+0xe11b)
+    @     0x7c76e42472af  (/usr/lib/python3.12/lib-dynload/_ctypes.cpython-312-x86_64-linux-gnu.so+0x92ae)
+    @           0x549205  _PyObject_MakeTpCall
+    @           0x5d7109  _PyEval_EvalFrameDefault
+    @           0x5d564b  PyEval_EvalCode
+    @           0x6087b2  (/usr/bin/python3.12+0x6087b1)
+    @           0x6b4853  (/usr/bin/python3.12+0x6b4852)
+    @           0x6b45ba  _PyRun_SimpleFileObject
+    @           0x6b43ef  _PyRun_AnyFileObject
+    @           0x6bc455  Py_RunMain
+    @           0x6bbf3d  Py_BytesMain
+    @     0x7c76e402a1ca  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    @     0x7c76e402a28b  __libc_start_main
+    @           0x6574f5  _start

@@ -1,0 +1,31 @@
+W1220 01:14:51.164876   71300 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.056795 sec
+W1220 01:14:51.179984   71300 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+E1220 01:14:51.182546   71300 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-getreg-controls-20261220-1797747270171755608/multwave_getreg_move0_valu0-repeat3/ms-1602EF6719A6/71300_gfx1100_code_object_id_1.out
+case=multwave_getreg_move0_valu0 block=96 bytes=2600
+E1220 01:14:51.208541   71300 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-getreg-controls-20261220-1797747270171755608/multwave_getreg_move0_valu0-repeat3/ms-1602EF6719A6/71300_gfx1100_code_object_id_2.out
+E1220 01:14:51.211155   71302 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-getreg-controls-20261220-1797747270171755608/multwave_getreg_move0_valu0-repeat3/ms-1602EF6719A6/71300_38897_shader_engine_0_1.att
+E1220 01:14:51.211450   71302 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-getreg-controls-20261220-1797747270171755608/multwave_getreg_move0_valu0-repeat3/ms-1602EF6719A6/71300_38897_shader_engine_1_1.att
+E1220 01:14:51.211717   71302 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-getreg-controls-20261220-1797747270171755608/multwave_getreg_move0_valu0-repeat3/ms-1602EF6719A6/71300_38897_shader_engine_2_1.att
+E1220 01:14:51.211981   71302 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-getreg-controls-20261220-1797747270171755608/multwave_getreg_move0_valu0-repeat3/ms-1602EF6719A6/71300_38897_shader_engine_3_1.att
+E1220 01:14:51.212245   71302 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-getreg-controls-20261220-1797747270171755608/multwave_getreg_move0_valu0-repeat3/ms-1602EF6719A6/71300_38897_shader_engine_4_1.att
+E1220 01:14:51.212510   71302 output_stream.cpp:111] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-getreg-controls-20261220-1797747270171755608/multwave_getreg_move0_valu0-repeat3/ms-1602EF6719A6/71300_38897_shader_engine_5_1.att
+W1220 01:14:51.245664   71300 generateRocpd.cpp:1054] writing SQL database for process 71300 on node 1110853597
+E1220 01:14:51.246103   71300 generateRocpd.cpp:1078] Opened result file: /tmp/rdna3-sqtt-validation-20261217-227c06c34/att-multwave-getreg-controls-20261220-1797747270171755608/multwave_getreg_move0_valu0-repeat3/ms-1602EF6719A6/71300_results.db (UUID=00000067-c032-7032-8a0f-9dcefdecf780)
+W1220 01:14:51.371258   71300 simple_timer.cpp:55] SQLite3 generation :: rocpd_string             ::     0.003115 sec
+W1220 01:14:51.371286   71300 simple_timer.cpp:55] SQLite3 generation :: rocpd_info_node          ::     0.000003 sec
+W1220 01:14:51.371473   71300 simple_timer.cpp:55] SQLite3 generation :: rocpd_info_process       ::     0.000184 sec
+W1220 01:14:51.371722   71300 simple_timer.cpp:55] SQLite3 generation :: rocpd_info_agent         ::     0.000244 sec
+W1220 01:14:51.371726   71300 simple_timer.cpp:55] SQLite3 generation :: rocpd_info_pmc           ::     0.000002 sec
+W1220 01:14:51.375172   71300 simple_timer.cpp:55] SQLite3 generation :: rocpd kernel info        ::     0.003445 sec
+W1220 01:14:51.375196   71300 simple_timer.cpp:55] SQLite3 generation :: rocpd_region             ::     0.000015 sec
+W1220 01:14:51.375200   71300 simple_timer.cpp:55] SQLite3 generation :: rocpd_kernel_dispatch    ::     0.000001 sec
+W1220 01:14:51.375203   71300 simple_timer.cpp:55] SQLite3 generation :: rocpd_pmc_event          ::     0.000001 sec
+W1220 01:14:51.375208   71300 simple_timer.cpp:55] SQLite3 generation :: rocpd_memory_copy        ::     0.000001 sec
+W1220 01:14:51.375212   71300 simple_timer.cpp:55] SQLite3 generation :: rocpd_memory_allocate    ::     0.000003 sec
+W1220 01:14:51.376758   71300 simple_timer.cpp:55] SQLite3 generation :: rocpd_info_pmc: kfd      ::     0.001543 sec
+W1220 01:14:51.376763   71300 simple_timer.cpp:55] SQLite3 generation :: rocpd_pmc_event: kfd     ::     0.000000 sec
+W1220 01:14:51.377070   71300 simple_timer.cpp:55] SQLite3 generation :: rocpd_flush_pending      ::     0.000301 sec
+W1220 01:14:51.377279   71300 simple_timer.cpp:55] SQLite3 generation :: SQL indexing             ::     0.000203 sec
+W1220 01:14:51.381045   71300 simple_timer.cpp:55] SQLite3 generation :: total                    ::     0.135384 sec
+W1220 01:14:51.383423   71300 simple_timer.cpp:55] [rocprofv3] output generation ::     0.140427 sec
+W1220 01:14:51.383474   71300 simple_timer.cpp:55] [rocprofv3] tool finalization ::     0.140480 sec
