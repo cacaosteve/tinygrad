@@ -2144,6 +2144,42 @@ class TestSQTTCycleModel(unittest.TestCase):
     self.assertEqual([w8[w][-3] for w in range(4)], [1, 2, 1, 2])
     self.assertEqual(w8[0][-2], 29)
 
+  # gfx1100 ATT post-SMEM controls with s_getpc-based loads (att_lds_contention_smem2_20261222), identical across 3 repeats
+  @staticmethod
+  def _getpc_smem_gaps(name:str, head:list, tail:list, waves:int) -> dict[int, list[int]]:
+    return _wave_issue_gaps(TraceCase(name, head + [s_waitcnt(simm16=0), v_lshlrev_b32_e32(v[1], 2 if "b32" in name else 3, v[0])] + tail +
+                                      [s_endpgm()], local_size=32 * waves))
+
+  def test_getpc_smem_issue(self):
+    # the SALU after S_GETPC_B64 issues 5 cycles later, an SMEM reading a SALU-written base issues 7 after the latest SALU, and a second
+    # load of the same line returns off the shared fill
+    load = s_load_b64(sdata=s[4:5], sbase=s[2:3], offset=0)
+    free = self._getpc_smem_gaps("smemfree_b32", [s_getpc_b64(s[2:3]), s_mov_b32(s[8], 0), load], [ds_store_b32(addr=v[1], data0=v[0])], 2)
+    self.assertEqual(free[0][:2], [5, 7])
+    space = self._getpc_smem_gaps("smemspace_b32", [s_getpc_b64(s[2:3]), load, s_mov_b32(s[8], 0), s_load_b64(sdata=s[6:7], sbase=s[2:3], offset=8)],
+                                  [ds_store_b32(addr=v[1], data0=v[0])], 2)
+    self.assertEqual(space[0][:3], [7, 1, 9])
+    self.assertLess(space[0][3], 1010)
+
+  def test_post_smem_store_b64_and_wide_workgroups(self):
+    head = [s_getpc_b64(s[2:3]), s_load_b64(sdata=s[4:5], sbase=s[2:3], offset=0)]
+    # B64 stores complete 3 cycles apart in CU order
+    b64 = self._getpc_smem_gaps("smem_store_b64", head, [ds_store_b64(addr=v[1], data0=v[2:3]), s_waitcnt(simm16=0)], 8)
+    self.assertEqual([b64[w][-1] for w in range(4)], [18, 26, 26, 33])
+    # above 8 waves every B32 LDS op pays the 17-cycle launch penalty
+    load16 = self._getpc_smem_gaps("smem_load_b32", head, [ds_load_b32(vdst=v[2], addr=v[1]), s_waitcnt(simm16=0)], 16)
+    self.assertEqual({g[-1] for g in load16.values()}, {31})
+
+  def test_post_smem_barrier_load_latency(self):
+    # post-barrier loads return in 15 cycles up to 3 waves and 16 above, every third SIMD slot 2 cycles later; the barrier releases 14 cycles
+    # after the SIMD's last arrival
+    head = [s_getpc_b64(s[2:3]), s_load_b64(sdata=s[4:5], sbase=s[2:3], offset=0)]
+    tail = [ds_store_b32(addr=v[1], data0=v[0]), s_waitcnt(simm16=0), s_barrier(), ds_load_b32(vdst=v[2], addr=v[1]), s_waitcnt(simm16=0)]
+    w2 = self._getpc_smem_gaps("smem_sync_b32", head, tail, 2)
+    self.assertEqual(w2[0][-2:], [14, 15])
+    w8 = self._getpc_smem_gaps("smem_sync_b32", head, tail, 8)
+    self.assertEqual([w8[w][-1] for w in range(4)], [16, 16, 16, 18])
+
 @unittest.skipUnless(getenv("SQTT_CYCLE_HW", 0), "set SQTT_CYCLE_HW=1 to run hardware SQTT cycle comparisons")
 class TestSQTTHardwareCycle(unittest.TestCase):
   @classmethod

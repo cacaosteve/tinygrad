@@ -388,7 +388,9 @@ class _WaveState:
   lds_read_free: int = 0
   valu_sdst_salu_hold: int = 0
   salu_write_issue: dict[int, int] = field(default_factory=dict)
+  getpc_salu_hold: int = 0
   last_smem_issue: int|None = None
+  smem_line_loads: dict[tuple, int] = field(default_factory=dict)
   prev_smem: bool = False
   vgpr_lds_pending: dict[int, bool] = field(default_factory=dict)
   vgpr_exec_ready: dict[int, int] = field(default_factory=dict)
@@ -481,7 +483,8 @@ class RDNA3SQTTTraceBuilder:
                                                         for simd in range(_CU_SIMDS)}
     self.issue_gaps: dict[int, set[int]] = {simd: set() for simd in range(_CU_SIMDS)}
     self.lds_exec_ready = 2
-    self.smem_fills: dict[str, list[int]] = {}
+    self.smem_fills: dict[tuple, list[int]] = {}
+    self.smem_lines: dict[tuple, int] = {}
     self.post_smem_stores: list[int]|None = None
     self.seq = 0
     self._add(0, LAYOUT_HEADER, layout=3, sel_a=6)
@@ -536,10 +539,12 @@ class RDNA3SQTTTraceBuilder:
     if info.pipe == "salu" and info.kwargs.get("op") == InstOp.SMEM_RD:
       # gfx1100 ATT (lds_smem, real gemm): an SMEM reads a SALU-written base 7 cycles after the SALU issue, and an SMEM separated
       # from the previous SMEM by other instructions issues 10 cycles after it (back-to-back SMEMs stay 1 apart).
-      base_ready = [st.salu_write_issue[r] + 7 for r in _src_sgprs(inst) if r in st.salu_write_issue]
+      raw = any(r in st.salu_write_issue for r in _src_sgprs(inst))
+      base_ready = [st.last_salu_issue + 7] if raw and st.last_salu_issue >= 0 and not st.prev_smem else []
       smem_ready = st.last_smem_issue + 10 if st.last_smem_issue is not None and not st.prev_smem else 0
       return max([st.valu_sdst_salu_hold, smem_ready] + base_ready)
-    if info.pipe == "salu": return st.valu_sdst_salu_hold
+    # gfx1100 ATT (lds_smem): the SALU after S_GETPC_B64 issues 5 cycles after it
+    if info.pipe == "salu": return max(st.valu_sdst_salu_hold, st.getpc_salu_hold)
     return 0
 
   @staticmethod
@@ -559,7 +564,7 @@ class RDNA3SQTTTraceBuilder:
       # wave per cycle on each SIMD.
       order = self.barrier_released.get((barrier, wave_id % _CU_SIMDS), 0)
       self.barrier_released[(barrier, wave_id % _CU_SIMDS)] = order + 1
-      return max(arrivals) + _BARRIER_SMEM_RELEASE + order
+      return max(self.barrier_simd_arrivals.get((barrier, wave_id % _CU_SIMDS), arrivals)) + _BARRIER_SMEM_RELEASE + order
     return max(arrivals) + _BARRIER_RELEASE - self._wave_launch(wave_id) + (st.first_issue or 0)
 
   def _lds_launch_penalty(self, wave_offset: int, op_name: str) -> int:
@@ -1112,24 +1117,30 @@ class RDNA3SQTTTraceBuilder:
       st.vmem_read_free = max(st.vmem_read_free, issue) + 2
       if "LOAD" in _op_name(inst): st.vm_completions = st.vm_completions[-63:] + [issue + _VMEM_LOAD_LATENCY]
     if info.kwargs.get("op") == InstOp.SMEM_RD:
-      smem_done = issue + _SMEM_LATENCY
-      if st.last_smem_issue is None:
-        # gfx1100 ATT (lds_smem): every wave's first SMEM waits on one shared line fill; each SIMD's first two returns are back to back,
-        # later ones two cycles apart, and SIMD1 trails SIMD0.
-        fill = self.smem_fills.setdefault(repr(inst), [smem_done, 0, 0])
-        rank = fill[1 + simd]
-        fill[1 + simd] += 1
-        order = rank if rank < 2 else 2 * rank - simd
-        smem_done = max(fill[0] + order + simd * (2 if self.workgroup_waves > 2 else 1), issue + _SMEM_HIT)
+      # gfx1100 ATT (lds_smem): SMEM loads of one 64-byte line wait on one shared fill; each SIMD's first two returns are back to back,
+      # later ones two cycles apart, SIMD1 trails SIMD0, and a wave's later loads of the line return 4 cycles after its previous one.
+      line = (repr(getattr(inst, "sbase", None)), (getattr(inst, "offset", 0) or 0) // 64)
+      nth = st.smem_line_loads.get(line, 0)
+      st.smem_line_loads[line] = nth + 1
+      line_fill = self.smem_lines.setdefault(line, issue + _SMEM_LATENCY)
+      fill = self.smem_fills.setdefault((line, nth), [line_fill + 4 * nth, 0, 0])
+      rank = fill[1 + simd]
+      fill[1 + simd] += 1
+      order = rank if rank < 2 else 2 * rank - simd
+      smem_done = max(fill[0] + order + simd * (2 if self.workgroup_waves > 2 else 1), issue + _SMEM_HIT)
       st.lgkm_ready = max(st.lgkm_ready, smem_done)
     st.prev_smem = info.kwargs.get("op") == InstOp.SMEM_RD
     if st.prev_smem: st.last_smem_issue = issue
     elif info.pipe == "salu":
+      st.getpc_salu_hold = issue + 5 if _op_name(inst) == "S_GETPC_B64" else 0
       for reg in dst_sgprs: st.salu_write_issue[reg] = issue
     if info.pipe == "lds":
       self.lds_wave_issued.add((simd, wave_id // _CU_SIMDS))
       launch_penalty = 0 if st.had_lds else self._lds_launch_penalty(issue - (issue if st.first_issue is None else st.first_issue),
                                                                                   _op_name(inst))
+      # gfx1100 ATT (lds_smem, 2..16 waves): after an SMEM fill, every LDS op of a workgroup with more than 8 waves pays the launch
+      # penalty; DS_STORE_B64 does not
+      if st.last_smem_issue is not None and self.workgroup_waves > 8 and _op_name(inst) != "DS_STORE_B64": launch_penalty = _LDS_LAUNCH_PENALTY
       st.had_lds = True
       op = info.kwargs.get("op")
       if isinstance(op, InstOp):
@@ -1151,18 +1162,24 @@ class RDNA3SQTTTraceBuilder:
           self.lds_wave_store_conflict[key] = self.lds_wave_store_conflict.get(key, False) or conflict
           latency = _LDS_LGKM_ISOLATED[op_name] + bank_penalty + launch_penalty
           if st.last_smem_issue is not None and self.workgroup_waves > 1:
-            # gfx1100 ATT (lds_smem): waves released together by an SMEM fill store into LDS 2 cycles apart in CU order; the SIMDs
+            # gfx1100 ATT (lds_smem): waves released together by an SMEM fill store into LDS 2 cycles apart (3 for B64) in CU order; the SIMDs
             # alternate in turns of two stores after SIMD0's first.
             if self.post_smem_stores is None or issue >= self.post_smem_stores[0]: self.post_smem_stores = [issue + latency, 0, 0]
             rank = self.post_smem_stores[1 + simd]
             self.post_smem_stores[1 + simd] += 1
-            latency = max(latency, self.post_smem_stores[0] + 2 * (2 * rank + (rank % 2 if simd == 0 else 1 - rank % 2)) - issue)
+            spacing = 3 if op_name == "DS_STORE_B64" else 2
+            latency = max(latency, self.post_smem_stores[0] + spacing * (2 * rank + (rank % 2 if simd == 0 else 1 - rank % 2)) - issue)
           # A later direct store replaces the same-wave store completion point; it can overlap the previous store.
           st.lgkm_ready = issue + latency if pending and st.pending_direct_store else max(st.lgkm_ready, issue + latency)
           st.lds_completions = st.lds_completions[-63:] + [issue + latency]
           st.lds_returns_vgpr = st.lds_returns_vgpr[-63:] + [bool(dst_vgprs)]
         else:
           latency = (info.lgkm_latency if info.lgkm_latency is not None else _lds_lgkm_latency(op, pending, op_name)) + launch_penalty
+          if st.last_smem_issue is not None and st.barrier_count and op_name == "DS_LOAD_B32" and self.workgroup_waves > 1:
+            # gfx1100 ATT (lds_smem): after an SMEM fill and a barrier, loads return in 15 cycles (16 above 3 waves), and every third wave
+            # slot of a SIMD waits 2 cycles more (3 above 8 waves)
+            slot = wave_id // _CU_SIMDS
+            latency = (15 if self.workgroup_waves <= 3 else 16) + slot // 3 * (3 if self.workgroup_waves > 8 else 2) + launch_penalty
           st.lgkm_ready = max(st.lgkm_ready, issue + latency)
           st.lds_completions = st.lds_completions[-63:] + [issue + latency]
           st.lds_returns_vgpr = st.lds_returns_vgpr[-63:] + [bool(dst_vgprs)]
