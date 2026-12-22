@@ -667,7 +667,7 @@ pr19670,lds_heldout:lds_contention_sync_b32_w16,2,8,8,False,0,24,40,0,24,40,8,
 pr19862,lds_heldout:lds_contention_sync_b32_w16,2,8,8,False,0,16,40,0,16,40,8,
 pr19627,lds_heldout:lds_contention_sync_b32_w16,2,8,8,False,0,23,40,0,23,40,8,
 ours_wip,lds_smem:lds_contention_smem_store_b32_w2,0,1,1,False,0,3,5,0,3,5,1,
-ours_rebased,lds_smem:lds_contention_smem_store_b32_w2,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_store_b32_w2,0,1,1,False,0,3,5,0,3,5,1,
 ours_859ef71ab,lds_smem:lds_contention_smem_store_b32_w2,0,1,1,False,0,3,5,0,3,5,1,
 base227,lds_smem:lds_contention_smem_store_b32_w2,0,1,1,False,0,2,5,0,2,5,1,
 pr19670,lds_smem:lds_contention_smem_store_b32_w2,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -675,7 +675,7 @@ pr19862,lds_smem:lds_contention_smem_store_b32_w2,0,,,,,,,,,,,"AssertionError: i
 pr19627,lds_smem:lds_contention_smem_store_b32_w2,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_store_b32_w2,1,1,1,True,1,5,5,1,5,5,1,
 ours_wip,lds_smem:lds_contention_smem_store_b32_w2,1,1,1,False,0,3,5,0,3,5,1,
-ours_rebased,lds_smem:lds_contention_smem_store_b32_w2,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_store_b32_w2,1,1,1,False,0,3,5,0,3,5,1,
 ours_859ef71ab,lds_smem:lds_contention_smem_store_b32_w2,1,1,1,False,0,3,5,0,3,5,1,
 base227,lds_smem:lds_contention_smem_store_b32_w2,1,1,1,False,0,2,5,0,2,5,1,
 pr19670,lds_smem:lds_contention_smem_store_b32_w2,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -683,14 +683,14 @@ pr19862,lds_smem:lds_contention_smem_store_b32_w2,1,,,,,,,,,,,"AssertionError: i
 pr19627,lds_smem:lds_contention_smem_store_b32_w2,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_store_b32_w2,2,1,1,True,1,5,5,1,5,5,1,
 ours_wip,lds_smem:lds_contention_smem_store_b32_w2,2,1,1,False,0,3,5,0,3,5,1,
-ours_rebased,lds_smem:lds_contention_smem_store_b32_w2,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_store_b32_w2,2,1,1,False,0,3,5,0,3,5,1,
 ours_859ef71ab,lds_smem:lds_contention_smem_store_b32_w2,2,1,1,False,0,3,5,0,3,5,1,
 base227,lds_smem:lds_contention_smem_store_b32_w2,2,1,1,False,0,2,5,0,2,5,1,
 pr19670,lds_smem:lds_contention_smem_store_b32_w2,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 pr19862,lds_smem:lds_contention_smem_store_b32_w2,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 pr19627,lds_smem:lds_contention_smem_store_b32_w2,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 ours_wip,lds_smem:lds_contention_smem_store_b32_w4,0,2,2,False,0,5,10,0,5,10,2,
-ours_rebased,lds_smem:lds_contention_smem_store_b32_w4,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_store_b32_w4,0,2,2,False,0,5,10,0,5,10,2,
 ours_859ef71ab,lds_smem:lds_contention_smem_store_b32_w4,0,2,2,False,0,5,10,0,5,10,2,
 base227,lds_smem:lds_contention_smem_store_b32_w4,0,2,2,False,0,4,10,0,4,10,2,
 pr19670,lds_smem:lds_contention_smem_store_b32_w4,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -698,7 +698,7 @@ pr19862,lds_smem:lds_contention_smem_store_b32_w4,0,,,,,,,,,,,"AssertionError: i
 pr19627,lds_smem:lds_contention_smem_store_b32_w4,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_store_b32_w4,1,2,2,True,2,10,10,2,10,10,2,
 ours_wip,lds_smem:lds_contention_smem_store_b32_w4,1,2,2,False,0,5,10,0,5,10,2,
-ours_rebased,lds_smem:lds_contention_smem_store_b32_w4,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_store_b32_w4,1,2,2,False,0,5,10,0,5,10,2,
 ours_859ef71ab,lds_smem:lds_contention_smem_store_b32_w4,1,2,2,False,0,5,10,0,5,10,2,
 base227,lds_smem:lds_contention_smem_store_b32_w4,1,2,2,False,0,4,10,0,4,10,2,
 pr19670,lds_smem:lds_contention_smem_store_b32_w4,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -706,14 +706,14 @@ pr19862,lds_smem:lds_contention_smem_store_b32_w4,1,,,,,,,,,,,"AssertionError: i
 pr19627,lds_smem:lds_contention_smem_store_b32_w4,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_store_b32_w4,2,2,2,True,2,10,10,2,10,10,2,
 ours_wip,lds_smem:lds_contention_smem_store_b32_w4,2,2,2,False,0,5,10,0,5,10,2,
-ours_rebased,lds_smem:lds_contention_smem_store_b32_w4,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_store_b32_w4,2,2,2,False,0,5,10,0,5,10,2,
 ours_859ef71ab,lds_smem:lds_contention_smem_store_b32_w4,2,2,2,False,0,5,10,0,5,10,2,
 base227,lds_smem:lds_contention_smem_store_b32_w4,2,2,2,False,0,4,10,0,4,10,2,
 pr19670,lds_smem:lds_contention_smem_store_b32_w4,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 pr19862,lds_smem:lds_contention_smem_store_b32_w4,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 pr19627,lds_smem:lds_contention_smem_store_b32_w4,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 ours_wip,lds_smem:lds_contention_smem_store_b32_w8,0,4,4,False,0,9,20,0,9,20,4,
-ours_rebased,lds_smem:lds_contention_smem_store_b32_w8,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_store_b32_w8,0,4,4,False,0,9,20,0,9,20,4,
 ours_859ef71ab,lds_smem:lds_contention_smem_store_b32_w8,0,4,4,False,0,9,20,0,9,20,4,
 base227,lds_smem:lds_contention_smem_store_b32_w8,0,4,4,False,0,8,20,0,8,20,4,
 pr19670,lds_smem:lds_contention_smem_store_b32_w8,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -721,7 +721,7 @@ pr19862,lds_smem:lds_contention_smem_store_b32_w8,0,,,,,,,,,,,"AssertionError: i
 pr19627,lds_smem:lds_contention_smem_store_b32_w8,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_store_b32_w8,1,4,4,True,4,20,20,4,20,20,4,
 ours_wip,lds_smem:lds_contention_smem_store_b32_w8,1,4,4,False,0,9,20,0,9,20,4,
-ours_rebased,lds_smem:lds_contention_smem_store_b32_w8,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_store_b32_w8,1,4,4,False,0,9,20,0,9,20,4,
 ours_859ef71ab,lds_smem:lds_contention_smem_store_b32_w8,1,4,4,False,0,9,20,0,9,20,4,
 base227,lds_smem:lds_contention_smem_store_b32_w8,1,4,4,False,0,8,20,0,8,20,4,
 pr19670,lds_smem:lds_contention_smem_store_b32_w8,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -729,14 +729,14 @@ pr19862,lds_smem:lds_contention_smem_store_b32_w8,1,,,,,,,,,,,"AssertionError: i
 pr19627,lds_smem:lds_contention_smem_store_b32_w8,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_store_b32_w8,2,4,4,False,0,16,20,0,16,20,4,
 ours_wip,lds_smem:lds_contention_smem_store_b32_w8,2,4,4,False,0,9,20,0,9,20,4,
-ours_rebased,lds_smem:lds_contention_smem_store_b32_w8,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_store_b32_w8,2,4,4,False,0,9,20,0,9,20,4,
 ours_859ef71ab,lds_smem:lds_contention_smem_store_b32_w8,2,4,4,False,0,9,20,0,9,20,4,
 base227,lds_smem:lds_contention_smem_store_b32_w8,2,4,4,False,0,8,20,0,8,20,4,
 pr19670,lds_smem:lds_contention_smem_store_b32_w8,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 pr19862,lds_smem:lds_contention_smem_store_b32_w8,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 pr19627,lds_smem:lds_contention_smem_store_b32_w8,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 ours_wip,lds_smem:lds_contention_smem_load_b32_w2,0,1,1,False,0,3,5,0,3,5,1,
-ours_rebased,lds_smem:lds_contention_smem_load_b32_w2,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_load_b32_w2,0,1,1,False,0,3,5,0,3,5,1,
 ours_859ef71ab,lds_smem:lds_contention_smem_load_b32_w2,0,1,1,False,0,3,5,0,3,5,1,
 base227,lds_smem:lds_contention_smem_load_b32_w2,0,1,1,False,0,2,5,0,2,5,1,
 pr19670,lds_smem:lds_contention_smem_load_b32_w2,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -744,7 +744,7 @@ pr19862,lds_smem:lds_contention_smem_load_b32_w2,0,,,,,,,,,,,"AssertionError: in
 pr19627,lds_smem:lds_contention_smem_load_b32_w2,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_load_b32_w2,1,1,1,False,0,4,5,0,4,5,1,
 ours_wip,lds_smem:lds_contention_smem_load_b32_w2,1,1,1,False,0,3,5,0,3,5,1,
-ours_rebased,lds_smem:lds_contention_smem_load_b32_w2,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_load_b32_w2,1,1,1,False,0,3,5,0,3,5,1,
 ours_859ef71ab,lds_smem:lds_contention_smem_load_b32_w2,1,1,1,False,0,3,5,0,3,5,1,
 base227,lds_smem:lds_contention_smem_load_b32_w2,1,1,1,False,0,2,5,0,2,5,1,
 pr19670,lds_smem:lds_contention_smem_load_b32_w2,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -752,14 +752,14 @@ pr19862,lds_smem:lds_contention_smem_load_b32_w2,1,,,,,,,,,,,"AssertionError: in
 pr19627,lds_smem:lds_contention_smem_load_b32_w2,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_load_b32_w2,2,1,1,False,0,4,5,0,4,5,1,
 ours_wip,lds_smem:lds_contention_smem_load_b32_w2,2,1,1,False,0,3,5,0,3,5,1,
-ours_rebased,lds_smem:lds_contention_smem_load_b32_w2,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_load_b32_w2,2,1,1,False,0,3,5,0,3,5,1,
 ours_859ef71ab,lds_smem:lds_contention_smem_load_b32_w2,2,1,1,False,0,3,5,0,3,5,1,
 base227,lds_smem:lds_contention_smem_load_b32_w2,2,1,1,False,0,2,5,0,2,5,1,
 pr19670,lds_smem:lds_contention_smem_load_b32_w2,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 pr19862,lds_smem:lds_contention_smem_load_b32_w2,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 pr19627,lds_smem:lds_contention_smem_load_b32_w2,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 ours_wip,lds_smem:lds_contention_smem_load_b32_w4,0,2,2,False,0,6,10,0,6,10,2,
-ours_rebased,lds_smem:lds_contention_smem_load_b32_w4,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_load_b32_w4,0,2,2,False,0,6,10,0,6,10,2,
 ours_859ef71ab,lds_smem:lds_contention_smem_load_b32_w4,0,2,2,False,0,6,10,0,6,10,2,
 base227,lds_smem:lds_contention_smem_load_b32_w4,0,2,2,False,0,4,10,0,4,10,2,
 pr19670,lds_smem:lds_contention_smem_load_b32_w4,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -767,7 +767,7 @@ pr19862,lds_smem:lds_contention_smem_load_b32_w4,0,,,,,,,,,,,"AssertionError: in
 pr19627,lds_smem:lds_contention_smem_load_b32_w4,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_load_b32_w4,1,2,2,True,2,10,10,2,10,10,2,
 ours_wip,lds_smem:lds_contention_smem_load_b32_w4,1,2,2,False,0,6,10,0,6,10,2,
-ours_rebased,lds_smem:lds_contention_smem_load_b32_w4,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_load_b32_w4,1,2,2,False,0,6,10,0,6,10,2,
 ours_859ef71ab,lds_smem:lds_contention_smem_load_b32_w4,1,2,2,False,0,6,10,0,6,10,2,
 base227,lds_smem:lds_contention_smem_load_b32_w4,1,2,2,False,0,4,10,0,4,10,2,
 pr19670,lds_smem:lds_contention_smem_load_b32_w4,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -775,14 +775,14 @@ pr19862,lds_smem:lds_contention_smem_load_b32_w4,1,,,,,,,,,,,"AssertionError: in
 pr19627,lds_smem:lds_contention_smem_load_b32_w4,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_load_b32_w4,2,2,2,False,0,8,10,0,8,10,2,
 ours_wip,lds_smem:lds_contention_smem_load_b32_w4,2,2,2,False,0,6,10,0,6,10,2,
-ours_rebased,lds_smem:lds_contention_smem_load_b32_w4,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_load_b32_w4,2,2,2,False,0,6,10,0,6,10,2,
 ours_859ef71ab,lds_smem:lds_contention_smem_load_b32_w4,2,2,2,False,0,6,10,0,6,10,2,
 base227,lds_smem:lds_contention_smem_load_b32_w4,2,2,2,False,0,4,10,0,4,10,2,
 pr19670,lds_smem:lds_contention_smem_load_b32_w4,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 pr19862,lds_smem:lds_contention_smem_load_b32_w4,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 pr19627,lds_smem:lds_contention_smem_load_b32_w4,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 ours_wip,lds_smem:lds_contention_smem_load_b32_w8,0,4,4,False,0,12,20,0,12,20,4,
-ours_rebased,lds_smem:lds_contention_smem_load_b32_w8,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_load_b32_w8,0,4,4,False,0,12,20,0,12,20,4,
 ours_859ef71ab,lds_smem:lds_contention_smem_load_b32_w8,0,4,4,False,0,12,20,0,12,20,4,
 base227,lds_smem:lds_contention_smem_load_b32_w8,0,4,4,False,0,8,20,0,8,20,4,
 pr19670,lds_smem:lds_contention_smem_load_b32_w8,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -790,7 +790,7 @@ pr19862,lds_smem:lds_contention_smem_load_b32_w8,0,,,,,,,,,,,"AssertionError: in
 pr19627,lds_smem:lds_contention_smem_load_b32_w8,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_load_b32_w8,1,4,4,True,4,20,20,4,20,20,4,
 ours_wip,lds_smem:lds_contention_smem_load_b32_w8,1,4,4,False,0,12,20,0,12,20,4,
-ours_rebased,lds_smem:lds_contention_smem_load_b32_w8,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_load_b32_w8,1,4,4,False,0,12,20,0,12,20,4,
 ours_859ef71ab,lds_smem:lds_contention_smem_load_b32_w8,1,4,4,False,0,12,20,0,12,20,4,
 base227,lds_smem:lds_contention_smem_load_b32_w8,1,4,4,False,0,8,20,0,8,20,4,
 pr19670,lds_smem:lds_contention_smem_load_b32_w8,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -798,14 +798,14 @@ pr19862,lds_smem:lds_contention_smem_load_b32_w8,1,,,,,,,,,,,"AssertionError: in
 pr19627,lds_smem:lds_contention_smem_load_b32_w8,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_load_b32_w8,2,4,4,False,0,16,20,0,16,20,4,
 ours_wip,lds_smem:lds_contention_smem_load_b32_w8,2,4,4,False,0,12,20,0,12,20,4,
-ours_rebased,lds_smem:lds_contention_smem_load_b32_w8,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_load_b32_w8,2,4,4,False,0,12,20,0,12,20,4,
 ours_859ef71ab,lds_smem:lds_contention_smem_load_b32_w8,2,4,4,False,0,12,20,0,12,20,4,
 base227,lds_smem:lds_contention_smem_load_b32_w8,2,4,4,False,0,8,20,0,8,20,4,
 pr19670,lds_smem:lds_contention_smem_load_b32_w8,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 pr19862,lds_smem:lds_contention_smem_load_b32_w8,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 pr19627,lds_smem:lds_contention_smem_load_b32_w8,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 ours_wip,lds_smem:lds_contention_smem_sync_b32_w2,0,1,1,False,0,4,8,0,4,8,1,
-ours_rebased,lds_smem:lds_contention_smem_sync_b32_w2,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_sync_b32_w2,0,1,1,False,0,4,8,0,4,8,1,
 ours_859ef71ab,lds_smem:lds_contention_smem_sync_b32_w2,0,1,1,False,0,4,8,0,4,8,1,
 base227,lds_smem:lds_contention_smem_sync_b32_w2,0,1,1,False,0,3,8,0,3,8,1,
 pr19670,lds_smem:lds_contention_smem_sync_b32_w2,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -813,7 +813,7 @@ pr19862,lds_smem:lds_contention_smem_sync_b32_w2,0,,,,,,,,,,,"AssertionError: in
 pr19627,lds_smem:lds_contention_smem_sync_b32_w2,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_sync_b32_w2,1,1,1,True,1,8,8,1,8,8,1,
 ours_wip,lds_smem:lds_contention_smem_sync_b32_w2,1,1,1,False,0,4,8,0,4,8,1,
-ours_rebased,lds_smem:lds_contention_smem_sync_b32_w2,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_sync_b32_w2,1,1,1,False,0,4,8,0,4,8,1,
 ours_859ef71ab,lds_smem:lds_contention_smem_sync_b32_w2,1,1,1,False,0,4,8,0,4,8,1,
 base227,lds_smem:lds_contention_smem_sync_b32_w2,1,1,1,False,0,3,8,0,3,8,1,
 pr19670,lds_smem:lds_contention_smem_sync_b32_w2,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -821,14 +821,14 @@ pr19862,lds_smem:lds_contention_smem_sync_b32_w2,1,,,,,,,,,,,"AssertionError: in
 pr19627,lds_smem:lds_contention_smem_sync_b32_w2,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_sync_b32_w2,2,1,1,True,1,8,8,1,8,8,1,
 ours_wip,lds_smem:lds_contention_smem_sync_b32_w2,2,1,1,False,0,4,8,0,4,8,1,
-ours_rebased,lds_smem:lds_contention_smem_sync_b32_w2,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_sync_b32_w2,2,1,1,False,0,4,8,0,4,8,1,
 ours_859ef71ab,lds_smem:lds_contention_smem_sync_b32_w2,2,1,1,False,0,4,8,0,4,8,1,
 base227,lds_smem:lds_contention_smem_sync_b32_w2,2,1,1,False,0,3,8,0,3,8,1,
 pr19670,lds_smem:lds_contention_smem_sync_b32_w2,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 pr19862,lds_smem:lds_contention_smem_sync_b32_w2,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 pr19627,lds_smem:lds_contention_smem_sync_b32_w2,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 ours_wip,lds_smem:lds_contention_smem_sync_b32_w4,0,2,2,False,0,6,16,0,6,16,2,
-ours_rebased,lds_smem:lds_contention_smem_sync_b32_w4,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_sync_b32_w4,0,2,2,False,0,6,16,0,6,16,2,
 ours_859ef71ab,lds_smem:lds_contention_smem_sync_b32_w4,0,2,2,False,0,6,16,0,6,16,2,
 base227,lds_smem:lds_contention_smem_sync_b32_w4,0,2,2,False,0,5,16,0,5,16,2,
 pr19670,lds_smem:lds_contention_smem_sync_b32_w4,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -836,7 +836,7 @@ pr19862,lds_smem:lds_contention_smem_sync_b32_w4,0,,,,,,,,,,,"AssertionError: in
 pr19627,lds_smem:lds_contention_smem_sync_b32_w4,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_sync_b32_w4,1,2,2,True,2,16,16,2,16,16,2,
 ours_wip,lds_smem:lds_contention_smem_sync_b32_w4,1,2,2,False,0,6,16,0,6,16,2,
-ours_rebased,lds_smem:lds_contention_smem_sync_b32_w4,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_sync_b32_w4,1,2,2,False,0,6,16,0,6,16,2,
 ours_859ef71ab,lds_smem:lds_contention_smem_sync_b32_w4,1,2,2,False,0,6,16,0,6,16,2,
 base227,lds_smem:lds_contention_smem_sync_b32_w4,1,2,2,False,0,5,16,0,5,16,2,
 pr19670,lds_smem:lds_contention_smem_sync_b32_w4,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -844,14 +844,14 @@ pr19862,lds_smem:lds_contention_smem_sync_b32_w4,1,,,,,,,,,,,"AssertionError: in
 pr19627,lds_smem:lds_contention_smem_sync_b32_w4,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_sync_b32_w4,2,2,2,False,0,14,16,0,14,16,2,
 ours_wip,lds_smem:lds_contention_smem_sync_b32_w4,2,2,2,False,0,6,16,0,6,16,2,
-ours_rebased,lds_smem:lds_contention_smem_sync_b32_w4,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_sync_b32_w4,2,2,2,False,0,6,16,0,6,16,2,
 ours_859ef71ab,lds_smem:lds_contention_smem_sync_b32_w4,2,2,2,False,0,6,16,0,6,16,2,
 base227,lds_smem:lds_contention_smem_sync_b32_w4,2,2,2,False,0,5,16,0,5,16,2,
 pr19670,lds_smem:lds_contention_smem_sync_b32_w4,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 pr19862,lds_smem:lds_contention_smem_sync_b32_w4,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 pr19627,lds_smem:lds_contention_smem_sync_b32_w4,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 ours_wip,lds_smem:lds_contention_smem_sync_b32_w8,0,4,4,False,0,11,32,0,12,32,4,
-ours_rebased,lds_smem:lds_contention_smem_sync_b32_w8,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_sync_b32_w8,0,4,4,False,0,11,32,0,12,32,4,
 ours_859ef71ab,lds_smem:lds_contention_smem_sync_b32_w8,0,4,4,False,0,11,32,0,11,32,4,
 base227,lds_smem:lds_contention_smem_sync_b32_w8,0,4,4,False,0,10,32,0,10,32,4,
 pr19670,lds_smem:lds_contention_smem_sync_b32_w8,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -859,7 +859,7 @@ pr19862,lds_smem:lds_contention_smem_sync_b32_w8,0,,,,,,,,,,,"AssertionError: in
 pr19627,lds_smem:lds_contention_smem_sync_b32_w8,0,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_sync_b32_w8,1,4,4,False,0,28,32,0,28,32,4,
 ours_wip,lds_smem:lds_contention_smem_sync_b32_w8,1,4,4,False,0,11,32,0,12,32,4,
-ours_rebased,lds_smem:lds_contention_smem_sync_b32_w8,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_sync_b32_w8,1,4,4,False,0,11,32,0,12,32,4,
 ours_859ef71ab,lds_smem:lds_contention_smem_sync_b32_w8,1,4,4,False,0,11,32,0,11,32,4,
 base227,lds_smem:lds_contention_smem_sync_b32_w8,1,4,4,False,0,10,32,0,10,32,4,
 pr19670,lds_smem:lds_contention_smem_sync_b32_w8,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
@@ -867,7 +867,7 @@ pr19862,lds_smem:lds_contention_smem_sync_b32_w8,1,,,,,,,,,,,"AssertionError: in
 pr19627,lds_smem:lds_contention_smem_sync_b32_w8,1,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
 hw_repeat,lds_smem:lds_contention_smem_sync_b32_w8,2,4,4,True,4,32,32,4,32,32,4,
 ours_wip,lds_smem:lds_contention_smem_sync_b32_w8,2,4,4,False,0,11,32,0,12,32,4,
-ours_rebased,lds_smem:lds_contention_smem_sync_b32_w8,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"
+ours_rebased,lds_smem:lds_contention_smem_sync_b32_w8,2,4,4,False,0,11,32,0,12,32,4,
 ours_859ef71ab,lds_smem:lds_contention_smem_sync_b32_w8,2,4,4,False,0,11,32,0,11,32,4,
 base227,lds_smem:lds_contention_smem_sync_b32_w8,2,4,4,False,0,10,32,0,10,32,4,
 pr19670,lds_smem:lds_contention_smem_sync_b32_w8,2,,,,,,,,,,,"AssertionError: instruction stream cannot contain ('S_GETPC', 'S_SETPC')"

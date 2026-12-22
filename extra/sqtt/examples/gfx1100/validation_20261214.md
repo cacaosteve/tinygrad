@@ -643,7 +643,7 @@ All numbers in this section come from the CSVs in [`competitor_benchmark_2026122
 - `base227`: `227c06c34`.
 - The three PRs.
 
-All three PRs and `ours_rebased` share the upstream lifted emulator. Its `lift` asserts on `S_GETPC`/`S_SETPC`, so cases containing those instructions are reported as errors for those models rather than dropped: the `pkl_call:custom_call` capture and the 27 `lds_smem` cases, whose kernels obtain their buffer pointer with `s_getpc`.
+All three PRs and `ours_rebased` share the upstream lifted emulator. Upstream's `lift` asserts on `S_GETPC`/`S_SETPC`, so for the three PRs the 27 `lds_smem` cases (whose kernels obtain their pointer with `s_getpc`) and the `pkl_call:custom_call` capture are reported as errors rather than dropped. `ours_rebased` adds `S_GETPC_B64` support (see the rebase section), so it runs the `lds_smem` cases; only `custom_call`, which returns through `S_SETPC_B64`, still errors for it.
 
 ### Exact-vector controls (synthetic hardware suites)
 
@@ -667,7 +667,7 @@ No model produced errors on these suites.
 |---|---|---|---|---|
 | hw_repeat (ceiling) | 95.2% | 77.2% | 96.9% | 98.7% |
 | ours_wip | 63.7% | **75.1%** | **73.4%** (90/150 first-wave exact) | **84.4%** (90 exact) |
-| ours_rebased | 63.9% (2 errors) | **75.1%** | 84.4% (27 errors) | **84.4%** (90 exact) |
+| ours_rebased | 63.9% (2 errors) | **75.1%** | **73.4%** (90/150 first-wave exact, 0 errors) | **84.4%** (90 exact) |
 | ours_859ef71ab | 42.3% | 46.9% | 55.3% (63 exact) | 58.9% (63 exact) |
 | base227 | 42.0% | 46.9% | 53.7% (27 exact) | 60.9% (27 exact) |
 | #19670 | **79.4%** (2 errors) | 67.3% | 68.8% (27 errors) | 68.8% (27 exact) |
@@ -720,7 +720,7 @@ Known remaining gaps:
 - Mock MMIO SQTT output for the first workgroup, taken from #19670's `amdgpu.py` wiring but fed by our encoder.
 - `SQTT_SA_SEL`/`SQTT_WGP_SEL` in `ops_amd.py`.
 
-The old branch's DS-swizzle and C-style pcode parser fixes are not carried over: upstream now handles `DS_SWIZZLE_B32` itself, and those fixes do not affect timing. Cases using `S_GETPC`/`S_SETPC` are skipped on the rebased branch (`call_return` and the s_getpc-based SMEM control); the SMEM launch-penalty test uses a kernarg `s_load_b64` instead.
+The old branch's DS-swizzle and C-style pcode parser fixes are not carried over: upstream now handles `DS_SWIZZLE_B32` itself, and those fixes do not affect timing. `S_GETPC_B64` is implemented in the lifted emulator: each instruction call receives its byte offset, and the program's runtime address is passed to the kernel as a variable and held in the two highest HWREG slots (past every architectural hwreg id), so `PC = base + offset` and an `s_load` through it reads the real code bytes (`TestGetPC` in `test/amd/hw/test_sop.py`). With it the rebased model runs all 150 LDS controls, including the 27 `lds_smem` cases, and scores the same 73.4% as the working-tree model. `S_SETPC_B64`/`S_SWAPPC_B64` remain unsupported because a register-valued jump target cannot be routed through the lifted control-flow graph, so `call_return` and the `pkl_call:custom_call` capture (`S_CALL_B64`/`S_SETPC_B64`) are skipped or reported as errors; the SMEM launch-penalty test uses a kernarg `s_load_b64` instead.
 
 Verification on the rebased branch:
 
@@ -741,4 +741,4 @@ Keep our model as a separate submission rather than abandoning it or folding it 
 - **#19862's value is its MMIO/viz plumbing rather than its timing**: it scores 0/2704 and 38.2% real. Our rebased branch already gets working mock MMIO traces through the #19670 wiring.
 - **#19627 is competitive only on reduce kernels**: it scores 64.9% real and 23.4% pkl.
 
-The rebased branch is the merge candidate. Before any upstream submission, the `S_GETPC`/`S_SETPC` lift limitation and the post-SMEM LDS serialization are the main open items.
+The rebased branch is the merge candidate. Before any upstream submission, indirect-branch support (`S_SETPC_B64`, used by call/return) and the post-SMEM LDS serialization are the main open items.

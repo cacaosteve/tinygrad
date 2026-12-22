@@ -21,6 +21,7 @@ lds_heldout  pr19670  gap 289/378 = 76.5%  exact 75/126
 lds_heldout  pr19862  gap 100/378 = 26.5%  exact 0/126
 lds_smem     base227  gap 138/378 = 36.5%  exact 0/63
 lds_smem     ours_859ef71ab gap 177/378 = 46.8%  exact 0/63
+lds_smem     ours_rebased gap 180/378 = 47.6%  exact 0/63
 lds_smem     ours_wip gap 180/378 = 47.6%  exact 0/63
 lds_sweep    base227  gap 210/351 = 59.8%  exact 45/135
 lds_sweep    ours_859ef71ab gap 228/351 = 65.0%  exact 60/135
