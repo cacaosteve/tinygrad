@@ -745,6 +745,8 @@ The rebased branch is the merge candidate. Before any upstream submission, indir
 
 ## Closing the reduce/pkl gaps, post-SMEM LDS serialization and held-out validation (2026-12-22)
 
+The rebase branch carries this log, the `competitor_benchmark_20261221/` harness (its `*_cases.pkl` files embed every hardware capture it scores) and the compact capture exports from this section. The raw `att_*` capture directories linked from earlier sections live on `codex/rdna3-sqtt-bench-20261221`.
+
 The rules below are on `codex/rdna3-sqtt-rebase-20261221` (`4b7bcdc06`, `ff207abaf`, `6724bdc91`). Each was derived from the training captures (the 2026-12-21 real kernels, the pkl captures and the `lds_*` controls), has a focused regression in `test/amd/test_sqtt_cycle.py`, and was then checked against new hardware captures that were not used to derive it. All new captures were taken on the isolated snapshot (single RX 7900 XTX `1002:744c`, rocprofv3 `--att`, SIMD0, 3 repeats each), with `power_dpm_force_performance_level` verified as `auto` before and after every batch. The snapshot was rebuilt under `~/` after a reboot cleared `/tmp`.
 
 Rules:
