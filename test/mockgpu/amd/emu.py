@@ -56,7 +56,7 @@ from tinygrad.device import Buffer, BufferSpec, Device
 from tinygrad.engine.realize import link_linear, run_linear
 from tinygrad.codegen.compile import compile_linear
 from tinygrad.codegen import to_program, to_program_config
-from tinygrad.helpers import Context, DEV, to_mv, ContextVar
+from tinygrad.helpers import Context, DEV, PROFILE, to_mv, ContextVar, ceildiv
 from tinygrad.runtime.autogen import hsa
 from test.mockgpu.lifter import CFGRegion, emit_instruction, emit_block, cfg_regions, emu_loop_active, pm_post_lift
 from tinygrad.viz.serve import amd_decode, get_cfg, COND_TAKEN, COND_NOT_TAKEN, get_elf_section
@@ -65,9 +65,12 @@ from tinygrad.runtime.autogen.amd.rdna3.str_pcode import PCODE as PCODE_RDNA3
 from tinygrad.runtime.autogen.amd.rdna4.str_pcode import PCODE as PCODE_RDNA4
 from tinygrad.runtime.autogen.amd.cdna.str_pcode import PCODE as PCODE_CDNA
 from tinygrad.runtime.autogen.amd.rdna3 import ins as ir3
+from tinygrad.runtime.autogen.amd.rdna3.enum import HWREG as HWREG_RDNA3
+from tinygrad.runtime.autogen.amd.rdna4.enum import HWREG as HWREG_RDNA4
+from tinygrad.runtime.autogen.amd.cdna.enum import HWREG as HWREG_CDNA
 from tinygrad.runtime.autogen.amd.rdna4 import ins as ir4
 from tinygrad.runtime.autogen.amd.cdna import ins as irc
-from tinygrad.renderer.amd.dsl import VCC_LO, EXEC_LO, SCC, M0, ttmp, Inst
+from tinygrad.renderer.amd.dsl import VCC_LO, EXEC_LO, SCC, M0, ttmp, v, Inst
 from tinygrad.runtime.autogen.amd.common import Fmt, OpType
 from test.amd.helpers import decode_dpp16
 from test.mockgpu.amd.pcode import parse_pcode, _FUNCS, _FP8_FNUZ_FUNCS, _set_bits, _to_bool, _to_u32, _val_to_bits, _ftz_f32, _bitreverse, _countbits
@@ -115,8 +118,10 @@ def _iattr(inst, name: str, default: int = 0) -> int:
   """Optional integer attribute of a decoded instruction (None/missing -> default)."""
   v = getattr(inst, name, default)
   return default if v is None else v
-# SGPR buffer: 0-127 = SGPRs, 128-255 = inline constants
+# SGPR buffer: 0-127 = SGPRs, 128-255 = inline constants, then S_GETREG hardware registers by ISA ID (0..63)
 SGPR_COUNT = 256
+HWREG_BASE, HWREG_COUNT = SGPR_COUNT, 64
+SGPR_BUFFER_COUNT = HWREG_BASE + HWREG_COUNT
 
 def _op_name(inst) -> str:
   if hasattr(inst, 'opx'): return f"{inst.opx.name}_{inst.opy.name}"  # VOPD has opx/opy not op
@@ -293,7 +298,8 @@ class _Ctx:
   """Context for instruction compilation - holds buffers and helpers."""
   __slots__ = ('dyn_fields', '_axis_id', 'wave_size', 'fp8_fnuz', 'vgpr', 'accvgpr', 'branch_cond')
   vmem = UOp.param(0, dtypes.uint32, 1 << 46, name="vmem", addrspace=AddrSpace.GLOBAL)
-  sgpr = UOp.param(-1, dtypes.uint32, SGPR_COUNT, name="sgpr", addrspace=AddrSpace.REG)
+  trace = UOp.param(1, dtypes.uint32, 1 << 30, name="trace", addrspace=AddrSpace.GLOBAL)
+  sgpr = UOp.param(-1, dtypes.uint32, SGPR_BUFFER_COUNT, name="sgpr", addrspace=AddrSpace.REG)
   lds = UOp.param(-1, dtypes.uint32, 16384, name="lds", addrspace=AddrSpace.REG)
   scratch = UOp.param(-1, dtypes.uint8, 1 << 30, name="scratch", addrspace=AddrSpace.REG)
   scratch_stride = UOp.param(-1, dtypes.uint32, name="scratch_stride", addrspace=AddrSpace.ALU)
@@ -663,6 +669,11 @@ def _compile_sop(inst: ir3.SOP1|ir3.SOP2|ir3.SOPC|ir3.SOPK|ir4.SOP1|ir4.SOP2|ir4
     else: s0 = ctx.rsgpr_dyn(sdst_off)
     srcs: dict[str, UOp|int] = {'S0': s0, 'S1': simm16_sext, 'SIMM16': simm16_sext, 'D0': ctx.rsgpr_dyn(sdst_off)}
     dst_off, dst_size = sdst_off, 1
+    if 'GETREG' in op_name:
+      # simm16 = {size-1[15:11], offset[10:6], hwRegId[5:0]}
+      hw_val = ctx.rsgpr_dyn(_c(HWREG_BASE) + (simm16.cast(dtypes.uint32) & _c(0x3F)))
+      offset, size = (simm16.cast(dtypes.uint32) >> _c(6)) & _c(0x1F), ((simm16.cast(dtypes.uint32) >> _c(11)) & _c(0x1F)) + _c(1)
+      return UOp.sink(ctx.wsgpr_dyn(sdst_off, (hw_val >> offset) & ((_c(1) << size) - _c(1))))
   elif isinstance(inst, (ir3.SOP1, ir4.SOP1, irc.SOP1)):
     if isinstance(inst, ir4.SOP1) and inst.op in _BARRIER_SOP1_OPS: return UOp.sink()
     sdst_off = ctx.inst_field(type(inst).sdst)
@@ -1579,8 +1590,9 @@ def _compile_mem_op(inst: ir3.DS|ir3.FLAT|ir3.GLOBAL|ir3.SCRATCH|ir4.DS|ir4.VFLA
       else:  # 96/128-bit: one register per dword
         data = {'DATA': _rvdata(vdata_reg, lane), **{f'DATA{i}': _rvdata(vdata_reg + _c(i), lane) for i in range(1, data_bits_mem // 32)}}
       if 'D16' in op_name: data['RETURN_DATA'] = _rvdata(vdst_reg, lane)
+      data.setdefault('DATA0', data['DATA'])  # DS_STORE_ADDTID pcode names its data DATA0
       # RDNA3 uses ADDR/OFFSET, RDNA4 uses vgpr_a/offset (lowercase) + CalcDsAddr function
-      return {'ADDR': addr, 'ADDR_BASE': addr, 'OFFSET': offset, 'OFFSET0': offset0, 'OFFSET1': offset1, '_lds': mem, 'laneId': lane,
+      return {'ADDR': addr, 'ADDR_BASE': addr, 'OFFSET': offset, 'OFFSET0': offset0, 'OFFSET1': offset1, '_lds': mem, 'laneId': lane, 'laneID': lane,
               'vgpr_a': ctx.rvgpr_dyn(addr_reg, lane), 'offset': offset, 'offset0': offset0, 'offset1': offset1,
               '_active': _lane_active(exec_mask, lane), **data}
     active = _lane_active(exec_mask, lane)
@@ -1597,13 +1609,14 @@ def _compile_mem_op(inst: ir3.DS|ir3.FLAT|ir3.GLOBAL|ir3.SCRATCH|ir4.DS|ir4.VFLA
     if is_atomic:
       atomic_data = _u64(ctx.rvgpr_dyn(vdata_reg, lane), ctx.rvgpr_dyn(vdata_reg + _c(1), lane)) \
         if data_bits_mem == 64 else ctx.rvgpr_dyn(vdata_reg, lane)
-      return {'ADDR': addr, 'DATA': atomic_data, '_vmem': mem, '_active': active, 'laneId': lane, 'v_addr': vaddr_base, 's_saddr': saddr_base}
+      return {'ADDR': addr, 'DATA': atomic_data, '_vmem': mem, '_active': active, 'laneId': lane, 'laneID': lane,
+              'v_addr': vaddr_base, 's_saddr': saddr_base}
     vdata = _rvdata(vdata_reg, lane).cast(dtypes.uint64) if 'STORE' in op_name \
       else _rvdata(vdst_reg, lane) if 'D16' in op_name else _c(0, dtypes.uint32)
     if 'STORE' in op_name and data_bits_mem >= 64:
       vdata = vdata | (_rvdata(vdata_reg + _c(1), lane).cast(dtypes.uint64) << _c(32, dtypes.uint64))
     srcs = {'ADDR': addr, 'VDATA': vdata, '_vmem': mem, '_active': active,
-            'laneId': lane, 'v_addr': vaddr_base, 's_saddr': saddr_base, 'SADDR': saddr_base, 'OFFSET': offset}
+            'laneId': lane, 'laneID': lane, 'v_addr': vaddr_base, 's_saddr': saddr_base, 'SADDR': saddr_base, 'OFFSET': offset}
     for i in range(data_bits_mem // 32):
       srcs[f'VDATA{i}'] = _rvdata(vdata_reg + _c(i), lane) if 'STORE' in op_name else _c(0, dtypes.uint32)
     return srcs
@@ -1779,7 +1792,9 @@ def emu_consts(sgpr:UOp, wave_size:int):
   ci = UOp.range(81, 2, dtype=dtypes.int)
   init_ints = sgpr.index(ci+128).store((ci<65).where(ci, 64-ci).cast(dtypes.u32)).end(ci)
   init_floats = UOp.group(*[sgpr.index(i).store(_c(v)) for i,v in F32_INLINE.items()])
-  return UOp.sink(init_ints, init_floats, *([sgpr.index(124).store(_c(0))] if wave_size == 32 else []))
+  hw = UOp.range(HWREG_COUNT, 3, dtype=dtypes.int)
+  init_hwregs = sgpr.index(hw+HWREG_BASE).store(_c(0)).end(hw)
+  return UOp.sink(init_ints, init_floats, init_hwregs, *([sgpr.index(124).store(_c(0))] if wave_size == 32 else []))
 
 instruction_cache:dict[tuple[str, type[Inst]], list[tuple[int, int, tuple[UOp, UOp|None]]]] = {}
 
@@ -1805,8 +1820,29 @@ def instruction_call(inst:Inst, arch:str) -> tuple[UOp, UOp|None]:
 # instructions that directly read/write PC
 PC_INSTS = ("S_GETPC", "S_SETPC")
 
+# word 0 of a wave's trace counts the words written
+TRACE_TAKEN = 1 << 31
+
+def _trace_ds_addr(inst:Inst) -> int|None:
+  return inst.addr.offset - v.offset if isinstance(inst, ir3.DS) and 'addr' in inst.operands else None
+
+def _trace_call(ctx:_Ctx, trace_words:int, pc:int, inst:Inst, taken:UOp|None) -> UOp:
+  n = ctx.trace.index(_c(0, dtypes.int)).load().cast(dtypes.int)
+  addr = _trace_ds_addr(inst)
+  scalars = [_c(pc | (TRACE_TAKEN if taken is not None else 0)), *([taken.cast(dtypes.uint32)] if taken is not None else []),
+             *([ctx.rsgpr_dyn(_c(EXEC_LO.offset))] if addr is not None else [])]
+  words = len(scalars) + (ctx.wave_size if addr is not None else 0)
+  ok = n + words < _c(trace_words, dtypes.int)
+  stores = [ctx.trace.index((n+1+i).valid(ok)).store(val) for i,val in enumerate(scalars)]
+  if addr is not None:
+    lane = UOp.range(ctx.wave_size, 1, dtype=dtypes.int)
+    stores.append(ctx.trace.index((n+1+len(scalars)+lane).valid(ok)).store(ctx.rvgpr_dyn(_c(addr), lane)).end(lane))
+  return emit_instruction(UOp.sink(*stores, ctx.trace.index(_c(0, dtypes.int)).store((n+words).cast(dtypes.uint32)), arg=KernelInfo("emu_trace")))
+
+def _traced_groups(groups:int, every:int, ses:int) -> int: return groups // every * ses + min(groups % every, ses)
+
 @rewrite_group(replay="emu_process_replay")
-def lift(code:bytes, arch:str, dispatch:tuple, name:str="") -> UOp:
+def lift(code:bytes, arch:str, dispatch:tuple, name:str="", trace_words:int=0, trace_every:int=1, trace_ses:int=1) -> UOp:
   insts = amd_decode(code, "cdna" if arch.startswith("cdna") else arch)
   assert not any(getattr(inst, "op_name", "").startswith(PC_INSTS) for inst in insts.values()), f"instruction stream cannot contain {PC_INSTS}"
   cfg = get_cfg(insts)
@@ -1820,7 +1856,7 @@ def lift(code:bytes, arch:str, dispatch:tuple, name:str="") -> UOp:
   wg = UOp.range(gx*gy*gz, 0, dtype=dtypes.u64)
   wave = UOp.range(n_waves, 1, dtype=dtypes.int)
   # alloc register and LDS buffers
-  sgpr = UOp.alloc((n_waves*SGPR_COUNT,), dtypes.u32, addrspace=AddrSpace.REG)
+  sgpr = UOp.alloc((n_waves*SGPR_BUFFER_COUNT,), dtypes.u32, addrspace=AddrSpace.REG)
   vgpr = UOp.alloc((n_waves*256*wave_size,), dtypes.u32, addrspace=AddrSpace.REG)
   lds = UOp.alloc(_Ctx.lds.shape, dtypes.u32, addrspace=AddrSpace.REG)
   scratch = UOp.alloc((max(scratch_size*wave_size*n_waves, 1),), dtypes.u8, addrspace=AddrSpace.REG)
@@ -1829,6 +1865,12 @@ def lift(code:bytes, arch:str, dispatch:tuple, name:str="") -> UOp:
   ctx = _Ctx(wave_size)
   buffers = {ctx.sgpr:sgpr, ctx.vgpr:vgpr, ctx.vmem:ctx.vmem, ctx.lds:lds, ctx.scratch:scratch}
   if wave_size == 64: buffers[ctx.accvgpr] = accvgpr
+  if trace_words:
+    # untraced workgroups share one unused slice at the end
+    g = wg.cast(dtypes.int)
+    slot = (g % trace_every < trace_ses).where(g // trace_every * trace_ses + g % trace_every, _traced_groups(gx*gy*gz, trace_every, trace_ses))
+    first = slot*n_waves*trace_words
+    buffers[ctx.trace] = ctx.trace.shrink(((first, first+n_waves*trace_words),))
   routes = UOp.alloc((n_waves,), dtypes.int, addrspace=AddrSpace.REG)
   active = UOp.alloc((1,), dtypes.bool, addrspace=AddrSpace.REG)
   route = UOp.param(-1, dtypes.int, (1,), name="route", addrspace=AddrSpace.REG)
@@ -1841,6 +1883,8 @@ def lift(code:bytes, arch:str, dispatch:tuple, name:str="") -> UOp:
     for off in offs:
       call, branch_cond = instruction_call(insts[off], arch)
       if branch_cond is not None: cond = branch_cond
+      # recorded first because a DS op may overwrite its address
+      if trace_words: instructions.append(_trace_call(ctx, trace_words, off, insts[off], branch_cond))
       instructions.append(call)
     if routed:
       target = cond.where(taken, fallthrough) if len(cfg["paths"][block_pc]) == 2 else taken
@@ -1851,7 +1895,7 @@ def lift(code:bytes, arch:str, dispatch:tuple, name:str="") -> UOp:
       values.update({taken:dsts[COND_TAKEN], fallthrough:dsts[COND_NOT_TAKEN]} if len(dsts) == 2 else {taken:next(iter(dsts.values()), -1)})
     block_calls[block_pc] = emit_block(instructions, values, buffers, route)
   # set per wave registers
-  wave_sgpr = sgpr.shrink(((wave*SGPR_COUNT, (wave+1)*SGPR_COUNT),)).after(wg)
+  wave_sgpr = sgpr.shrink(((wave*SGPR_BUFFER_COUNT, (wave+1)*SGPR_BUFFER_COUNT),)).after(wg)
   wave_vgpr = vgpr.shrink(((wave*256*wave_size, (wave+1)*256*wave_size),)).after(wg)
   consts = emu_consts(wave_sgpr, wave_size)
   gidx, gidy, gidz = wg%gx, (wg//gx)%gy, wg//(gx*gy)
@@ -1867,6 +1911,12 @@ def lift(code:bytes, arch:str, dispatch:tuple, name:str="") -> UOp:
         runtime_sgprs.append((sgpr_id, gid))
         sgpr_id += 1
   runtime_sgprs += [(EXEC_LO.offset, ((_c(1, dtypes.u64)<<n_lanes.minimum(32).cast(dtypes.u64))-1).cast(dtypes.u32))]
+  # wave i of a workgroup runs on SIMD i%2 of its CU (RDNA HW_ID1: WAVE_ID[4:0], SIMD_ID[9:8]; CDNA HW_ID: WAVE_ID[3:0], SIMD_ID[5:4])
+  if arch.startswith("cdna"):
+    runtime_sgprs.append((HWREG_BASE + HWREG_CDNA.HW_REG_HW_ID.value, ((wave & 0xF) | ((wave & 0x3) << 4)).cast(dtypes.u32)))
+  else:
+    hw_reg = HWREG_RDNA4.HW_REG_WAVE_HW_ID1 if arch == "rdna4" else HWREG_RDNA3.HW_REG_HW_ID1
+    runtime_sgprs.append((HWREG_BASE + hw_reg.value, (((wave // 2) & 0x1F) | ((wave % 2) << 8)).cast(dtypes.u32)))
   if wave_size == 64: runtime_sgprs.append((EXEC_LO.offset+1, ((_c(1, dtypes.u64)<<(n_lanes-32).maximum(0).cast(dtypes.u64))-1).cast(dtypes.u32)))
   lane = UOp.range(wave_size, 5, dtype=dtypes.int)
   tid = wave*wave_size+lane
@@ -1893,20 +1943,55 @@ def lift(code:bytes, arch:str, dispatch:tuple, name:str="") -> UOp:
   return ret
 
 dispatch_cache:dict[tuple, UOp] = {}
+sqtt_traces: list[bytes] = []
 
 RELIFT = ContextVar("RELIFT", 0) # lift and recompile to assembly N times
 REPLAY_EMU = ContextVar("REPLAY_EMU", 0)
+TRACE_WORDS = ContextVar("EMU_TRACE_WORDS", 1 << 15)
+
+def _trace_steps(insts:dict, rec:list[int], wave_size:int) -> list[tuple]:
+  out, at, end = [], 1, rec[0] + 1
+  while at < end:
+    inst, has_taken = insts[rec[at] & ~TRACE_TAKEN], bool(rec[at] & TRACE_TAKEN)
+    taken = bool(rec[at + 1]) if has_taken else True if isinstance(inst, ir3.SOPP) and inst.op is ir3.SOPPOp.S_BRANCH else None
+    at += 1 + has_taken
+    addrs = None
+    if _trace_ds_addr(inst) is not None:
+      exec_mask, lanes = rec[at], rec[at + 1:at + 1 + wave_size]
+      addrs = [lanes[lane] for lane in range(wave_size) if exec_mask >> lane & 1]
+      at += 1 + wave_size
+    out.append((inst, taken, addrs))
+  return out
+
+def _trace_buffer(n_words:int):
+  rec = (ctypes.c_uint32 * n_words)()
+  ptr = ctypes.addressof(rec)
+  return rec, UOp.from_buffer(Buffer('CPU', ctypes.sizeof(rec), opaque=ptr, options=BufferSpec(external_ptr=ptr)), dtypes.uint32)
+
+def _read_trace(rec, code:bytes, n_waves:int, words:int, wave_size:int) -> list[list[tuple]]:
+  insts = amd_decode(code, "rdna3")
+  out = []
+  for w in range(n_waves):
+    if (n:=rec[w*words]) >= words: raise RuntimeError(f"wave {w} trace overflows {words} words, raise EMU_TRACE_WORDS")
+    out.append(_trace_steps(insts, rec[w*words:w*words+n+1], wave_size))
+  return out
 
 def run_asm(lib: int, lib_sz: int, gx: int, gy: int, gz: int, lx: int, ly: int, lz: int, args_ptr: int, rsrc2: int = 0x19c,
-            scratch_size: int = 0, arch: str = "rdna3", name: str = "asm") -> int:
+            scratch_size: int = 0, arch: str = "rdna3", name: str = "asm", trace: list|None = None, trace_every: int = 1, trace_ses: int = 1) -> int:
   """Execute AMD assembly program. scratch_size is private_segment_fixed_size from kernel descriptor (per-lane)."""
+  # with PROFILE, the first workgroup's waves are encoded into an RDNA3 SQTT blob appended to sqtt_traces
+  if (profile_trace := trace is None and bool(PROFILE) and arch == "rdna3"): trace, trace_every, trace_ses = [], gx*gy*gz, 1
+  assert trace is None or arch == "rdna3", "SQTT emulation is rdna3 only"
+  words = TRACE_WORDS.value if trace is not None else 0
+  assert trace is None or words > 0, "EMU_TRACE_WORDS must be positive"
   with Context(DEV=DEV.target('CPU', renderer='LLVM'), NOOPT=1, CHECK_OOB=0, EMULATED_DTYPES="",
                CAPTURE_PROCESS_REPLAY=REPLAY_EMU.value, DEFAULT_FLOAT="float32", DEFAULT_INT="int32", TRANSCENDENTAL=1):
     code = bytes(to_mv(lib, lib_sz))
     dispatch = (gx, gy, gz, lx, ly, lz, rsrc2, scratch_size)
     renderer = Device['CPU'].renderer
-    if (key:=(code, arch, dispatch, name, type(renderer), renderer.target, *(x.value for x in to_program_config))) not in dispatch_cache:
-      dispatch_cache[key] = to_program(lift(code, arch, dispatch, f"emu {name}"), renderer)
+    key = (code, arch, dispatch, name, words, trace_every, trace_ses, type(renderer), renderer.target, *(x.value for x in to_program_config))
+    if key not in dispatch_cache:
+      dispatch_cache[key] = to_program(lift(code, arch, dispatch, f"emu {name}", words, trace_every, trace_ses), renderer)
       relift_lib = code
       for relift_count in range(1, RELIFT.value+1):
         try:
@@ -1920,7 +2005,18 @@ def run_asm(lib: int, lib_sz: int, gx: int, gy: int, gz: int, lx: int, ly: int, 
   args = [vmem_buf.as_extern(0)] * (max(p.arg.slot for p in prg.kernel_params) + 1)
   for p in prg.kernel_params:
     if p.addrspace is AddrSpace.ALU: args[p.arg.slot] = p.bind(args_ptr)
+  inputs = [vmem_buf]
+  if trace is not None:
+    wave_size = _wave_size(arch)
+    group_waves, traced = ceildiv(lx*ly*lz, wave_size), _traced_groups(gx*gy*gz, trace_every, trace_ses)
+    rec, trace_buf = _trace_buffer((traced + 1) * group_waves * words)
+    args[_Ctx.trace.arg.slot] = trace_buf.as_extern(len(inputs))
+    inputs.append(trace_buf)
   with _MXCSRContext():
     linear = compile_linear(UOp(Ops.LINEAR, src=(prg.call(*args),)), cache=True)
-    run_linear(link_linear(linear, inputs:=[vmem_buf]), input_uops=inputs, update_stats=False)
+    run_linear(link_linear(linear, inputs), input_uops=inputs, update_stats=False)
+  if trace is not None: trace.extend(_read_trace(rec, code, traced * group_waves, words, wave_size))
+  if profile_trace and trace is not None:
+    from test.mockgpu.amd.sqtt_enc import encode_wave_steps
+    sqtt_traces.append(encode_wave_steps(trace[:group_waves]))
   return 0

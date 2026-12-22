@@ -21,8 +21,9 @@ from tinygrad.runtime.support.usb import USB3, setup_usb_rules, usb_reset
 if getenv("IOCTL"): import extra.hip_gpu_driver.hip_ioctl  # noqa: F401 # pylint: disable=unused-import
 
 SQTT = ContextVar("SQTT", abs(VIZ.value)>=2)
-SQTT_ITRACE_SE_MASK, SQTT_LIMIT_SE, SQTT_SIMD_SEL, SQTT_TOKEN_EXCLUDE = \
-  ContextVar("SQTT_ITRACE_SE_MASK", 0b11), ContextVar("SQTT_LIMIT_SE", 0), ContextVar("SQTT_SIMD_SEL", 0), ContextVar("SQTT_TOKEN_EXCLUDE", 0)
+SQTT_ITRACE_SE_MASK, SQTT_LIMIT_SE, SQTT_SIMD_SEL, SQTT_SA_SEL, SQTT_WGP_SEL, SQTT_TOKEN_EXCLUDE = \
+  ContextVar("SQTT_ITRACE_SE_MASK", 0b11), ContextVar("SQTT_LIMIT_SE", 0), ContextVar("SQTT_SIMD_SEL", 0), \
+  ContextVar("SQTT_SA_SEL", 0), ContextVar("SQTT_WGP_SEL", 0), ContextVar("SQTT_TOKEN_EXCLUDE", 0)
 PMC = ContextVar("PMC", abs(VIZ.value)>=2)
 
 RING_SIZE = 16 << 20
@@ -303,7 +304,9 @@ def sqtt_start(devs:tuple[str, ...], slot:UOp) -> list[sint]:
       # CUs you want to by disabling other CUs via bits in regCOMPUTE_STATIC_THREAD_MGMT_SE<x> and trace even kernels that only have one wavefront.
       # Use SQTT_SIMD_SEL to select which SIMD to trace (0-3). Memory ops show different InstOp values (0x2x vs 0x5x) based on SIMD.
       cs_wtype = (1 << 6) if gc.version >= (12,0,0) else soc.SQ_TT_WTYPE_INCLUDE_CS_BIT
-      pkts += wreg(gc.regSQ_THREAD_TRACE_MASK, wtype_include=cs_wtype, simd_sel=SQTT_SIMD_SEL.value, wgp_sel=0, sa_sel=0)
+      # SQTT_SA_SEL/SQTT_WGP_SEL pick the traced shader array and WGP for controlled capture; both default to the first
+      pkts += wreg(gc.regSQ_THREAD_TRACE_MASK, wtype_include=cs_wtype, simd_sel=SQTT_SIMD_SEL.value, wgp_sel=SQTT_WGP_SEL.value,
+                   sa_sel=SQTT_SA_SEL.value)
       reg_include = soc.SQ_TT_TOKEN_MASK_SQDEC_BIT | soc.SQ_TT_TOKEN_MASK_SHDEC_BIT | soc.SQ_TT_TOKEN_MASK_GFXUDEC_BIT | \
                     soc.SQ_TT_TOKEN_MASK_COMP_BIT | soc.SQ_TT_TOKEN_MASK_CONTEXT_BIT
       token_exclude = SQTT_TOKEN_EXCLUDE.value | ((1 << soc.SQ_TT_TOKEN_EXCLUDE_PERF_SHIFT) if gc.version < (12,0,0) else 0)
