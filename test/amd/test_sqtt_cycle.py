@@ -2085,6 +2085,65 @@ class TestSQTTCycleModel(unittest.TestCase):
                      local_size=32)
     self.assertEqual(_wave_issue_gaps(case, ctypes.addressof(args))[0][-3:], [18, 1, 9])
 
+  # gfx1100 ATT real-kernel (att_real_kernels_20261221) and LDS (att_lds_contention_smem_20261221) captures
+  _LDS_LOAD_HEAD = [v_lshlrev_b32_e32(v[1], 2, v[0]), ds_load_b32(vdst=v[2], addr=v[1])]
+
+  def _post_startup_gaps(self, name:str, body:list) -> list[int]:
+    kernargs = (ctypes.c_uint64 * 1)(0)
+    smem = [s_load_b64(sdata=s[4:5], sbase=s[0:1], offset=0), s_waitcnt(simm16=0)]
+    return _wave_issue_gaps(TraceCase(name, smem + body + [s_endpgm()], local_size=32), ctypes.addressof(kernargs))[0][len(smem):]
+
+  def test_valu_after_lds_reads_vgprs(self):
+    # past wave startup the VALU directly after an LDS op waits 8 cycles for the LDS VGPR reads; later VALUs do not
+    gaps = self._post_startup_gaps("valu_after_lds", self._LDS_LOAD_HEAD + [v_mov_b32_e32(v[3], 0), v_mov_b32_e32(v[4], 0), s_waitcnt(simm16=0)])
+    self.assertEqual(gaps[1:3], [8, 1])
+
+  def test_vcmpx_exec_after_lds(self):
+    # past wave startup V_CMPX directly after an LDS op writes EXEC 2 cycles sooner (16 instead of 18 to a dependent branch)
+    tail = [v_cmpx_gt_u32_e32(16, v[0]), s_cbranch_execz(1), s_nop(0)]
+    after_lds = self._post_startup_gaps("vcmpx_after_lds", self._LDS_LOAD_HEAD + tail + [s_waitcnt(simm16=0)])
+    plain = self._post_startup_gaps("vcmpx_plain", [v_lshlrev_b32_e32(v[1], 2, v[0])] + tail)
+    self.assertEqual((after_lds[2], plain[1]), (16, 18))
+
+  def test_v0_launch_forward(self):
+    # an integer VALU reading only the launch v0 releases S_DELAY_ALU VALU_DEP_1 5 cycles later; 32-bit integer multiplies and
+    # float ops keep the cold 8
+    for name, first, gap in [("shift", v_lshlrev_b32_e32(v[1], 2, v[0]), 5), ("and", v_and_b32_e32(v[1], 15, v[0]), 5),
+                             ("mul_lo", v_mul_lo_u32(v[1], v[0], 3), 8), ("add_f32", v_add_f32_e32(v[1], v[0], v[0]), 8)]:
+      with self.subTest(name=name):
+        case = TraceCase(f"v0_forward_{name}", [first, s_delay_alu(1), v_add_nc_u32_e32(v[2], v[1], v[1]), s_endpgm()], local_size=32)
+        self.assertEqual(_wave_issue_gaps(case)[0], [gap])
+
+  def test_vop3sd_sgpr_holds_salu(self):
+    # a VOP3SD carry-out to an SGPR holds the next SALU 16 cycles; VCC carry-outs do not
+    for name, sdst, gap in [("sgpr", s[4], 16), ("vcc", VCC_LO, 1)]:
+      with self.subTest(name=name):
+        case = TraceCase(f"vop3sd_{name}", [v_add_co_u32(v[1], sdst, v[0], 1), s_add_u32(s[6], s[6], 1), s_endpgm()], local_size=32)
+        self.assertEqual(_wave_issue_gaps(case)[0], [gap])
+
+  def test_smem_issue_spacing(self):
+    # SMEM issues 10 cycles after the previous SMEM unless back to back, and 7 cycles after a SALU writing one of its sources
+    kernargs = (ctypes.c_uint64 * 1)(0)
+    load, wait = s_load_b64(s[6:7], s[0:1], soffset=NULL), s_waitcnt(simm16=0)
+    for name, body, gaps in [("spacing", [s_load_b64(s[4:5], s[0:1], soffset=NULL), s_mov_b32(s[8], 0), load], [1, 9]),
+                             ("salu_raw", [s_mov_b32(s[0], s[0]), load], [7]), ("salu_free", [s_mov_b32(s[8], 0), load], [1])]:
+      with self.subTest(name=name):
+        got = _wave_issue_gaps(TraceCase(f"smem_issue_{name}", body + [wait, s_endpgm()], local_size=32), ctypes.addressof(kernargs))
+        self.assertEqual(got[0][:len(gaps)], gaps)
+
+  def test_post_smem_lds_store_and_barrier(self):
+    # after a shared SMEM fill, LDS stores complete CU-wide 2 cycles apart (S0w0, S1w0, S1w1, S0w1, ...), odd wave slots reach the
+    # barrier one cycle later, and the barrier releases 14 cycles after the last arrival
+    kernargs = (ctypes.c_uint64 * 1)(0)
+    body = [s_load_b64(sdata=s[4:5], sbase=s[0:1], offset=0), s_waitcnt(simm16=0), v_lshlrev_b32_e32(v[1], 2, v[0]),
+            ds_store_b32(addr=v[1], data0=v[0]), s_waitcnt(simm16=0), s_barrier(), ds_load_b32(vdst=v[2], addr=v[1]), s_waitcnt(simm16=0)]
+    w4 = _wave_issue_gaps(TraceCase("post_smem_sync_w4", body + [s_endpgm()], local_size=128), ctypes.addressof(kernargs))
+    self.assertEqual({w: g[-4:-1] for w, g in w4.items()}, {0: [16, 1, 21], 1: [21, 2, 15]})
+    w8 = _wave_issue_gaps(TraceCase("post_smem_sync_w8", body + [s_endpgm()], local_size=256), ctypes.addressof(kernargs))
+    self.assertEqual([w8[w][-4] for w in (0, 1, 3)], [16, 21, 24])
+    self.assertEqual([w8[w][-3] for w in range(4)], [1, 2, 1, 2])
+    self.assertEqual(w8[0][-2], 29)
+
 @unittest.skipUnless(getenv("SQTT_CYCLE_HW", 0), "set SQTT_CYCLE_HW=1 to run hardware SQTT cycle comparisons")
 class TestSQTTHardwareCycle(unittest.TestCase):
   @classmethod
