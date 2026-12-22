@@ -121,6 +121,8 @@ def _iattr(inst, name: str, default: int = 0) -> int:
 # SGPR buffer: 0-127 = SGPRs, 128-255 = inline constants, then S_GETREG hardware registers by ISA ID (0..63)
 SGPR_COUNT = 256
 HWREG_BASE, HWREG_COUNT = SGPR_COUNT, 64
+# the program's runtime address lives in the two highest hwreg slots, past every architectural hwreg id, for S_GETPC_B64
+PROG_BASE_REG = HWREG_BASE + HWREG_COUNT - 2
 SGPR_BUFFER_COUNT = HWREG_BASE + HWREG_COUNT
 
 def _op_name(inst) -> str:
@@ -303,6 +305,8 @@ class _Ctx:
   lds = UOp.param(-1, dtypes.uint32, 16384, name="lds", addrspace=AddrSpace.REG)
   scratch = UOp.param(-1, dtypes.uint8, 1 << 30, name="scratch", addrspace=AddrSpace.REG)
   scratch_stride = UOp.param(-1, dtypes.uint32, name="scratch_stride", addrspace=AddrSpace.ALU)
+  # byte offset of the current instruction in the program, for S_GETPC_B64
+  inst_pc = UOp.param(-1, dtypes.uint64, name="inst_pc", addrspace=AddrSpace.ALU)
 
   def __init__(self, wave_size: int = 32, fp8_fnuz: bool = False):
     self._axis_id, self.wave_size, self.fp8_fnuz = 0, wave_size, fp8_fnuz
@@ -679,6 +683,7 @@ def _compile_sop(inst: ir3.SOP1|ir3.SOP2|ir3.SOPC|ir3.SOPK|ir4.SOP1|ir4.SOP2|ir4
     sdst_off = ctx.inst_field(type(inst).sdst)
     ssrc0_off = ctx.inst_field(type(inst).ssrc0)
     srcs = {'S0': ctx.rsrc_dyn(ssrc0_off, None, bits['s0'], literal)}
+    if _op_name(inst) == 'S_GETPC_B64': srcs['PC'] = _u64(ctx.rsgpr_dyn(_c(PROG_BASE_REG)), ctx.rsgpr_dyn(_c(PROG_BASE_REG + 1))) + ctx.inst_pc
     dst_off, dst_size = sdst_off, bits['d'] // 32
   elif isinstance(inst, (ir3.SOP2, ir4.SOP2, irc.SOP2)):
     sdst_off = ctx.inst_field(type(inst).sdst)
@@ -1798,7 +1803,7 @@ def emu_consts(sgpr:UOp, wave_size:int):
 
 instruction_cache:dict[tuple[str, type[Inst]], list[tuple[int, int, tuple[UOp, UOp|None]]]] = {}
 
-def instruction_call(inst:Inst, arch:str) -> tuple[UOp, UOp|None]:
+def instruction_call(inst:Inst, arch:str, pc:int=0) -> tuple[UOp, UOp|None]:
   entries = instruction_cache.setdefault((arch, type(inst)), [])
   inst_bytes = inst.to_bytes()
   bits = int.from_bytes(inst_bytes, "little")
@@ -1814,11 +1819,12 @@ def instruction_call(inst:Inst, arch:str) -> tuple[UOp, UOp|None]:
     entries.append((base, mask, ret))
   call, cond = ret
   words = {_Ctx.inst_word(i):_c((bits >> (32*i)) & 0xffffffff) for i in range(inst.size()//4)}
+  words[_Ctx.inst_pc] = _c(pc, dtypes.u64)
   call = call.replace(src=(UOp.native(inst, call.body), *(words.get(b, b) for b in call.src[1:])))
   return call, cond.substitute(words) if cond is not None else None
 
-# instructions that directly read/write PC
-PC_INSTS = ("S_GETPC", "S_SETPC")
+# instructions that write PC from a register: indirect branches cannot be routed through the lifted CFG
+PC_INSTS = ("S_SETPC", "S_SWAPPC")
 
 # word 0 of a wave's trace counts the words written
 TRACE_TAKEN = 1 << 31
@@ -1862,6 +1868,7 @@ def lift(code:bytes, arch:str, dispatch:tuple, name:str="", trace_words:int=0, t
   scratch = UOp.alloc((max(scratch_size*wave_size*n_waves, 1),), dtypes.u8, addrspace=AddrSpace.REG)
   accvgpr = UOp.alloc((256*wave_size*n_waves,), dtypes.u32, addrspace=AddrSpace.REG) if wave_size == 64 else vgpr
   args_ptr = UOp.variable("args_ptr", 0, dtypes.u64.max, dtypes.u64)
+  prog_base = UOp.variable("prog_base", 0, dtypes.u64.max, dtypes.u64)
   ctx = _Ctx(wave_size)
   buffers = {ctx.sgpr:sgpr, ctx.vgpr:vgpr, ctx.vmem:ctx.vmem, ctx.lds:lds, ctx.scratch:scratch}
   if wave_size == 64: buffers[ctx.accvgpr] = accvgpr
@@ -1881,7 +1888,7 @@ def lift(code:bytes, arch:str, dispatch:tuple, name:str="", trace_words:int=0, t
   for block_pc, offs in cfg["blocks"].items():
     cond, instructions = UOp.const(True), []
     for off in offs:
-      call, branch_cond = instruction_call(insts[off], arch)
+      call, branch_cond = instruction_call(insts[off], arch, off)
       if branch_cond is not None: cond = branch_cond
       # recorded first because a DS op may overwrite its address
       if trace_words: instructions.append(_trace_call(ctx, trace_words, off, insts[off], branch_cond))
@@ -1900,7 +1907,8 @@ def lift(code:bytes, arch:str, dispatch:tuple, name:str="", trace_words:int=0, t
   consts = emu_consts(wave_sgpr, wave_size)
   gidx, gidy, gidz = wg%gx, (wg//gx)%gy, wg//(gx*gy)
   n_lanes = (total_threads-wave*wave_size).minimum(wave_size)
-  runtime_sgprs = [(0, args_ptr.cast(dtypes.u32)), (1, (args_ptr>>32).cast(dtypes.u32))]
+  runtime_sgprs = [(0, args_ptr.cast(dtypes.u32)), (1, (args_ptr>>32).cast(dtypes.u32)),
+                   (PROG_BASE_REG, prog_base.cast(dtypes.u32)), (PROG_BASE_REG+1, (prog_base>>32).cast(dtypes.u32))]
   if arch == "rdna4": runtime_sgprs += [(ttmp[7].offset, (gidy&0xFFFF)|((gidz&0xFFFF)<<16)), (ttmp[9].offset, gidx)]
   else:
     sgpr_id = (rsrc2 & hsa.AMD_COMPUTE_PGM_RSRC_TWO_USER_SGPR_COUNT) >> hsa.AMD_COMPUTE_PGM_RSRC_TWO_USER_SGPR_COUNT_SHIFT
@@ -2004,7 +2012,7 @@ def run_asm(lib: int, lib_sz: int, gx: int, gy: int, gz: int, lx: int, ly: int, 
   vmem_buf = UOp.from_buffer(Buffer('CPU', 1 << 48, options=BufferSpec(external_ptr=0), opaque=0), dtypes.u32)
   args = [vmem_buf.as_extern(0)] * (max(p.arg.slot for p in prg.kernel_params) + 1)
   for p in prg.kernel_params:
-    if p.addrspace is AddrSpace.ALU: args[p.arg.slot] = p.bind(args_ptr)
+    if p.addrspace is AddrSpace.ALU: args[p.arg.slot] = p.bind(lib if p.arg.name == "prog_base" else args_ptr)
   inputs = [vmem_buf]
   if trace is not None:
     wave_size = _wave_size(arch)

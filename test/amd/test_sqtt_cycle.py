@@ -1338,14 +1338,14 @@ class TestSQTTCycleModel(unittest.TestCase):
   def test_mock_trace_cases(self):
     for name, (case, expected) in CASES.items():
       with self.subTest(name=name):
-        if not _emulated(case): self.skipTest("the lifted emulator does not run S_GETPC/S_SETPC")
+        if not _emulated(case): self.skipTest("the lifted emulator does not run S_SETPC/S_SWAPPC")
         got = _run_mock_trace(case)
         self.assertListEqual(_structural_events(got), _structural_events(expected))
 
   def test_execution_timing(self):
     for name, expected in EXEC_TIMES.items():
       with self.subTest(name=name):
-        if not _emulated(CASES[name][0]): self.skipTest("the lifted emulator does not run S_GETPC/S_SETPC")
+        if not _emulated(CASES[name][0]): self.skipTest("the lifted emulator does not run S_SETPC/S_SWAPPC")
         got = [(e.kind, e.time, e.op or "") for e in _timed_events(_run_mock_trace(CASES[name][0])) if e.kind in {"ALUEXEC", "VMEMEXEC"}]
         self.assertListEqual(got, expected)
 

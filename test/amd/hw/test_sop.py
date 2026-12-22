@@ -661,6 +661,19 @@ class Test64BitCompare(unittest.TestCase):
     self.assertEqual(st.sgpr[4], 1)
 
 
+class TestGetPC(unittest.TestCase):
+  def test_s_getpc_b64_points_at_next_instruction(self):
+    # the s_load reads the dword at the address after s_getpc, which is the s_load's own first encoding word
+    load = s_load_b32(s[4], s[2:3], 0, soffset=NULL)
+    st = run_program([s_getpc_b64(s[2:3]), load, s_waitcnt(0)], n_lanes=1)
+    self.assertEqual(st.sgpr[4], int.from_bytes(load.to_bytes()[:4], "little"))
+
+  def test_s_getpc_b64_advances_with_position(self):
+    # two s_getpc_b64 separated by 3 dwords of other instructions differ by exactly that distance
+    gap = [s_mov_b32(s[0], 0), s_mov_b32(s[1], 0), s_nop(0)]
+    st = run_program([s_getpc_b64(s[2:3]), *gap, s_getpc_b64(s[4:5])], n_lanes=1)
+    self.assertEqual(((st.sgpr[5] << 32) | st.sgpr[4]) - ((st.sgpr[3] << 32) | st.sgpr[2]), 4 * (len(gap) + 1))
+
 class TestSOPPNop(unittest.TestCase):
   """Tests for S_NOP and other SOPP instructions with expression-based for loops.
 
