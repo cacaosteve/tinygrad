@@ -2039,8 +2039,9 @@ class TestSQTTCycleModel(unittest.TestCase):
         self.assertEqual({w: g[1] for w, g in gaps.items()}, {w: gap for w in gaps})
 
   def test_lds_after_smem_wait_skips_launch_penalty(self):
-    smem = [s_getpc_b64(s[2:3]), s_load_b64(sdata=s[4:5], sbase=s[2:3], offset=0), s_waitcnt(simm16=0)]
-    gaps = _wave_issue_gaps(TraceCase("lds_launch_after_smem", smem + self._LDS_STORE, local_size=256))
+    kernargs = (ctypes.c_uint64 * 1)(0)
+    smem = [s_load_b64(sdata=s[4:5], sbase=s[0:1], offset=0), s_waitcnt(simm16=0)]
+    gaps = _wave_issue_gaps(TraceCase("lds_launch_after_smem", smem + self._LDS_STORE, local_size=256), ctypes.addressof(kernargs))
     # past wave startup the store still reads its VALU address 18 cycles after the VALU issue
     self.assertEqual(gaps[0][-2:], [18, 16])
 
