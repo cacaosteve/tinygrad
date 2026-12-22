@@ -632,3 +632,113 @@ Fresh current-model replays against every saved and newly captured hardware cont
 
 Focused regressions in `test/amd/test_sqtt_cycle.py` now cover both pre-VALU and post-VALU `move2_valu4` tail placements across all four field orders and both slots, the full `0..5` GETREG pair-gap matrix across `nop/move/dependent/valu`, the nine-point `wave0_scalar_phase` sweep, inner-branch wave-padding residuals, `minimal_branchpad` post-branch fetch collisions, `S_CMPK_EQ_I32` SGPR readiness, and wider GETREG `salu_ib` / `VALU` SGPR read-stage controls. Both local (`python -m pytest -q test/amd/test_sqtt_cycle.py test/amd/test_sqtt_encoder.py`) and isolated gaming-PC snapshot suites pass with **49 passed, 8 skipped, 556 subtests passed**; `python -m mypy tinygrad/`, `python -m ruff check .`, and `git diff --check` all pass cleanly, and post-test remote verification reconfirmed RX 7900 XTX `1002:744c` with `power_dpm_force_performance_level == auto`.
 
+
+## Competitor comparison and merge preparation (2026-12-21)
+
+All numbers in this section come from the CSVs in [`competitor_benchmark_20261221/`](competitor_benchmark_20261221/) (`synthetic_summary.csv`, `synthetic_records.csv`, `pkl_summary.csv`, `real_summary.csv`, `lds_sweep_summary.csv`, `by_tag_summary.txt`). `run_model.py` runs each model on the same instruction streams and `score.py` / `score_pkl.py` compare the resulting gfx1100 issue times (`x[0]+x[2]`, trailing `s_endpgm` dropped) against hardware. The open PRs were checked out read-only into scratch worktrees, with nothing pushed or commented: [tinygrad#19670](https://github.com/tinygrad/tinygrad/pull/19670) at `9830f95e6` ("RDNA3 SQTT traces timed by a CU model"), [tinygrad#19862](https://github.com/tinygrad/tinygrad/pull/19862) at `3256b4def` ("add rdna3 sqtt emulation"), and [tinygrad#19627](https://github.com/tinygrad/tinygrad/pull/19627) at `0ab496674` ("add RDNA3 CU timing model"). Models scored:
+
+- `ours_wip`: this branch, including the fixes below.
+- `ours_rebased`: the same model on `codex/rdna3-sqtt-rebase-20261221`, which sits on `origin/master` `f64436c1a`.
+- `ours_859ef71ab`: the previously pushed `codex/rdna3-sqtt-emulator`.
+- `base227`: `227c06c34`.
+- The three PRs.
+
+All three PRs and `ours_rebased` share the upstream lifted emulator. Its `lift` asserts on `S_GETPC`/`S_SETPC`, so cases containing those instructions are reported as errors for those models rather than dropped: the `pkl_call:custom_call` capture and the 27 `lds_smem` cases, whose kernels obtain their buffer pointer with `s_getpc`.
+
+### Exact-vector controls (synthetic hardware suites)
+
+| model | two-wave 21 suites (2,704 records), per-wave / shared-origin | `lds_64`, per-wave / shared-origin | one-wave dependent SALU (81) |
+|---|---|---|---|
+| ours_wip | **2704 / 2704** | **64 / 64** | **81** |
+| ours_rebased | **2704 / 2704** | **64 / 64** | **81** |
+| ours_859ef71ab | 2704 / 2704 | 64 / 64 | 81 |
+| base227 | 0 / 0 | 0 / 0 | 6 |
+| #19670 | 120 / 120 | 0 / 0 | 15 |
+| #19862 | 0 / 0 | 0 / 0 | 6 |
+| #19627 | 354 / 294 | 0 / 0 | 6 |
+
+No model produced errors on these suites.
+
+### Gap match rate (issue-to-issue gaps)
+
+"Best" pairs each hardware wave with the model wave that gives the most matching gaps. `hw_repeat` scores one hardware repeat against another, so it is the noise ceiling.
+
+| model | pkl captures (`test/amd/pkl` gfx1100) | real kernels, 3 repeats | LDS controls, all 150 cases | LDS controls, 123 upstream-runnable cases |
+|---|---|---|---|---|
+| hw_repeat (ceiling) | 95.2% | 77.2% | 96.9% | 98.7% |
+| ours_wip | 63.7% | **75.1%** | **73.4%** (90/150 first-wave exact) | **84.4%** (90 exact) |
+| ours_rebased | 63.9% (2 errors) | **75.1%** | 84.4% (27 errors) | **84.4%** (90 exact) |
+| ours_859ef71ab | 42.3% | 46.9% | 55.3% (63 exact) | 58.9% (63 exact) |
+| base227 | 42.0% | 46.9% | 53.7% (27 exact) | 60.9% (27 exact) |
+| #19670 | **79.4%** (2 errors) | 67.3% | 68.8% (27 errors) | 68.8% (27 exact) |
+| #19862 | 64.8% (2 errors) | 38.2% | 19.3% (27 errors) | 19.3% (0 exact) |
+| #19627 | 23.4% (2 errors) | 64.9% | 60.6% (27 errors) | 60.6% (24 exact) |
+
+Real kernels ([`att_real_kernels_20261221/`](att_real_kernels_20261221/), captured with rocprofv3 `--att` on the isolated snapshot under profile `auto`, 3 repeats each). Best-gap match rate per kernel:
+
+| kernel | hw ceiling | ours_wip | 859ef71ab | base227 | #19670 | #19627 | #19862 |
+|---|---|---|---|---|---|---|---|
+| elementwise `E_2048_32_4` | 91.9% | **80.3%** | 66.1% | 66.1% | 79.5% | 24.2% | 64.0% |
+| gemm `r_16_8_8_16_4_4_128_4` | 76.2% | **74.8%** | 46.8% | 46.8% | 66.4% | 65.5% | 36.3% |
+| LDS reduce `r_16_16`, `r_256_16_64` | 96.2% | 80.6% | 38.7% | 37.0% | **90.2%** | 84.3% | 78.7% |
+| reduce `r_512_16_32` | 95.1% | 80.8% | 22.9% | 20.5% | **89.2%** | 88.3% | 81.3% |
+
+pkl per capture group: `ours_wip` / #19670 score 64.6% / 78.2% on gemm, 70.0% / 80.0% on plus, and 53.8% / 92.3% on sync.
+
+### Where the two-wave rules regressed, and the fixes
+
+At `859ef71ab`, the two-wave rules did not change real kernels or pkl captures relative to `227c06c34`: real kernels scored 46.9% for both, and pkl 42.3% versus 42.0%. On held-out LDS cases, however, `859ef71ab` scored 46.8%, below `base227`'s 70.6%, and on `pkl_sync` it scored 38.5% versus 61.5%. The real-kernel failures were dominated by VMEM/SMEM wait latency, partial `lgkmcnt`/`vmcnt` waits, `VALU_DEP` forwarding, and first-LDS-op launch contention. Each fix has a focused regression in `test/amd/test_sqtt_cycle.py`:
+
+- Partial `s_waitcnt` counts wait only for the older outstanding ops (`test_partial_lgkmcnt_waits_for_older_lds`).
+- `s_delay_alu VALU_DEP` is forwarded to the dependent VALU (`test_valu_dep_delay_forwards`).
+- VMEM to VALU spacing and memory-operand readiness (`test_vmem_valu_spacing`).
+- First-LDS-op launch-window penalty: a wave's first DS op pays +17 cycles when the workgroup's last wave launches fewer than 4 (store) or 5 (load) cycles before it. Single-wave workgroups are exempt (`test_lds_launch_window_penalty`).
+  - This rule is derived from the `lds_sweep` captures at 1, 2, 4, 6, 8 and 16 waves.
+  - It was then checked against held-out captures at 3, 5, 7 and 12 waves, an SMEM-wait prefix, and 512 B / 4 KiB LDS allocations, none of which were used to derive it.
+  - Held-out results: `lds_heldout` 81.5% (84/126 exact), `lds512` and `lds4096` 85.2% each (18/27 exact), `lds_sweep` 87.2% (105/135).
+- No launch penalty after an SMEM wait (`test_lds_after_smem_wait_skips_launch_penalty`, expects `[18, 16]`).
+- Barrier release 12 cycles after the last same-SIMD arrival, with arrivals spaced 7 cycles apart, after LDS work (`test_barrier_release_after_lds`).
+- Past startup, VALU→LDS is floored at issue+18.
+
+The late-VALU threshold (`> 64`) was swept: thresholds 64–256 score identically, 32 breaks 64 synthetic records, and removing the rule costs 0.2 points real best-gap (4.4 paired) and 3 points pkl. After these fixes the model still matches **2704/2704, 64/64, 81/81**.
+
+Known remaining gaps:
+
+- `lds_smem` reaches only 47.6% with 0/63 exact. After an SMEM wait, 8-wave stores serialize at 16/21/20/24 cycles; this is not modeled.
+- Post-barrier loads run 1–2 cycles above the isolated latency; also not modeled.
+- `pkl_sync` remains below `base227` (53.8% versus 61.5%). The pkl `custom_lds_sync` +17 at 4 waves comes from the capture path (tinygrad SQTT under profile_standard) and never reproduces under rocprofv3 `--att` with profile `auto`, so the model deliberately follows the `auto` hardware.
+- reduce and LDS-reduce trail #19670 by about 9 points.
+
+### Rebase onto origin/master
+
+`codex/rdna3-sqtt-rebase-20261221` (`7e58da297`, one commit on `f64436c1a`) is a port onto current master. `codex/rdna3-sqtt-emulator` stays at `859ef71ab`. A mechanical rebase of roughly 1,680 commits was not viable because [tinygrad#19056](https://github.com/tinygrad/tinygrad/pull/19056) deleted `sqtt_enc.py` / `test_sqtt_encoder.py`, and [tinygrad#19816](https://github.com/tinygrad/tinygrad/pull/19816) replaced the per-wave interpreter with a lifted program that runs all waves in lockstep. The port contains:
+
+- The emulator trace hook from #19670 (`run_asm(trace=, trace_every=, trace_ses=)`), which records per-wave `(inst, branch_taken, active-lane DS addresses)`.
+- `encode_wave_steps`, which replays those steps in the old emulator's wave order (parking at barriers and at zero-count waits with pending async ops, resuming two instructions at a time) into `RDNA3SQTTTraceBuilder`.
+- `S_GETREG_B32` support, with per-wave `HW_ID`/`HW_ID1` (RDNA3/4: `WAVE_ID=(wave//2)`, `SIMD_ID=wave%2`) in a zero-initialised HWREG area.
+- `laneID`/`DATA0` pcode aliases.
+- Mock MMIO SQTT output for the first workgroup, taken from #19670's `amdgpu.py` wiring but fed by our encoder.
+- `SQTT_SA_SEL`/`SQTT_WGP_SEL` in `ops_amd.py`.
+
+The old branch's DS-swizzle and C-style pcode parser fixes are not carried over: upstream now handles `DS_SWIZZLE_B32` itself, and those fixes do not affect timing. Cases using `S_GETPC`/`S_SETPC` are skipped on the rebased branch (`call_return` and the s_getpc-based SMEM control); the SMEM launch-penalty test uses a kernarg `s_load_b64` instead.
+
+Verification on the rebased branch:
+
+- `python -m pytest test/amd/test_sqtt_cycle.py test/amd/test_sqtt_encoder.py`: 55 passed, 10 skipped, 559 subtests passed.
+- With `DEV=MOCK+AMD`, `test/amd/test_sqtt_profiler.py`: 8 passed, 2 skipped. A probe decodes non-empty mock instruction traces (52–76 packets on SE 0).
+- `test/amd/test_sqtt_examples.py test/amd/test_sqttmap.py test/amd/test_emu2_pcode.py`: 50 passed, 34 skipped.
+- Upstream emulator suites (`test/amd/hw`, `test_emu_memory.py`, `test_asm_kernel.py`, `test_handwritten.py`, `test_mockgpu_invalid.py`): 849 passed, 15 skipped.
+- `python -m mypy tinygrad/`, `python -m ruff check .` and `git diff --check` are clean.
+- The rebased model reproduces 2704/2704, 64/64, 81/81 and 75.1% on real kernels, identical to `ours_wip`.
+
+### Recommendation
+
+Keep our model as a separate submission rather than abandoning it or folding it into a competitor. Borrow the specific pieces where a competitor is better.
+
+- **Ours is the only model that reproduces the controlled hardware vectors**: 2704/2704 versus at most 354 for any PR, and 64/64 LDS versus 0. It also leads on real kernels (75.1% against the 77.2% noise ceiling, versus 67.3% for #19670) and on the LDS controls (84.4% versus 68.8% like for like).
+- **Already borrowed from #19670**: the emulator trace hook, the SIMD1 wave-launch table, and the barrier structure, all credited. Its `amdgpu.py` MMIO wiring is borrowed too, and is the cleanest way to feed the lockstep emulator.
+- **#19670 is stronger on reduce/LDS-reduce kernels (about 9 points) and on pkl captures (79.4% versus 63.7%)**. Its multi-workgroup CU model and capture-path behaviour are the next things to study, but not to merge wholesale: it scores 120/2704 and 0/64 on the controls.
+- **#19862's value is its MMIO/viz plumbing rather than its timing**: it scores 0/2704 and 38.2% real. Our rebased branch already gets working mock MMIO traces through the #19670 wiring.
+- **#19627 is competitive only on reduce kernels**: it scores 64.9% real and 23.4% pkl.
+
+The rebased branch is the merge candidate. Before any upstream submission, the `S_GETPC`/`S_SETPC` lift limitation and the post-SMEM LDS serialization are the main open items.
