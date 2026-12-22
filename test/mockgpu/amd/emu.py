@@ -2026,5 +2026,5 @@ def run_asm(lib: int, lib_sz: int, gx: int, gy: int, gz: int, lx: int, ly: int, 
   if trace is not None: trace.extend(_read_trace(rec, code, traced * group_waves, words, wave_size))
   if profile_trace and trace is not None:
     from test.mockgpu.amd.sqtt_enc import encode_wave_steps
-    sqtt_traces.append(encode_wave_steps(trace[:group_waves]))
+    sqtt_traces.append(encode_wave_steps(trace[:group_waves], dispatch_waves=gx*gy*gz*group_waves))
   return 0

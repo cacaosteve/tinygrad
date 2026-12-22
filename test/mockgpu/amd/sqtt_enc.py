@@ -128,6 +128,7 @@ _SMEM_LATENCY, _SMEM_HIT, _VMEM_LOAD_LATENCY = 1000, 29, 600
 _WAVE_LAUNCH = ((0, 4, 14, 22, 32, 44, 52, 62, 72, 80, 86, 94, 102, 113, 120, 128),
                 (6, 12, 18, 30, 38, 50, 58, 69, 76, 84, 92, 100, 108, 114, 125, 132))
 _LDS_LAUNCH_PENALTY = 17
+_GFX1100_CUS = 96
 # gfx1100 ATT (LDS barrier controls, arrival spacing as in PR #19670): after LDS work, a SIMD accepts barrier arrivals 7 cycles apart
 # and the barrier releases this long after the workgroup's last arrival, both in the launch frame
 _BARRIER_ARRIVAL_GAP, _BARRIER_RELEASE, _BARRIER_SMEM_RELEASE = 7, 12, 14
@@ -447,7 +448,7 @@ class _SALUExecRecord:
   long: bool
 
 class RDNA3SQTTTraceBuilder:
-  def __init__(self, workgroup_waves: int=1, _chrono_replay: bool=False):
+  def __init__(self, workgroup_waves: int=1, _chrono_replay: bool=False, dispatch_waves: int=0):
     self.events: list[_PacketEvent] = []
     self.barrier_arrivals: dict[int, list[int]] = {}
     self.barrier_released: dict[tuple[int, int], int] = {}
@@ -462,6 +463,9 @@ class RDNA3SQTTTraceBuilder:
     self._has_barrier = False
     self._chrono_replay = _chrono_replay
     self.workgroup_waves = workgroup_waves
+    # waves resident on one CU: the workgroup, or the dispatch spread over the RX 7900 XTX's CUs
+    self.dispatch_waves = dispatch_waves
+    self.cu_waves = max(workgroup_waves, -(-dispatch_waves // _GFX1100_CUS))
     self.selected_simd = getenv("SQTT_SIMD_SEL", 0)
     self.selected_sa, self.selected_wgp = getenv("SQTT_SA_SEL", 0), getenv("SQTT_WGP_SEL", 0)
     self.salu_ib = {simd: _SALUInstructionBuffer() for simd in range(_CU_SIMDS)}
@@ -1138,9 +1142,9 @@ class RDNA3SQTTTraceBuilder:
       self.lds_wave_issued.add((simd, wave_id // _CU_SIMDS))
       launch_penalty = 0 if st.had_lds else self._lds_launch_penalty(issue - (issue if st.first_issue is None else st.first_issue),
                                                                                   _op_name(inst))
-      # gfx1100 ATT (lds_smem, 2..16 waves): after an SMEM fill, every LDS op of a workgroup with more than 8 waves pays the launch
-      # penalty; DS_STORE_B64 does not
-      if st.last_smem_issue is not None and self.workgroup_waves > 8 and _op_name(inst) != "DS_STORE_B64": launch_penalty = _LDS_LAUNCH_PENALTY
+      # gfx1100 ATT (lds_smem 2..16 waves, pkl gemm on 1024 one-wave workgroups): after an SMEM fill, every LDS op pays the launch penalty
+      # while more than 8 waves are resident on the CU; DS_STORE_B64 does not
+      if st.last_smem_issue is not None and self.cu_waves > 8 and _op_name(inst) != "DS_STORE_B64": launch_penalty = _LDS_LAUNCH_PENALTY
       st.had_lds = True
       op = info.kwargs.get("op")
       if isinstance(op, InstOp):
@@ -1262,7 +1266,7 @@ class RDNA3SQTTTraceBuilder:
 
   def _finalize_two_wave_simd0(self) -> bytes:
     """Schedule the two selected SIMD0 waves cycle-by-cycle with 4-cycle start offset, per-pipe issue ports, and shared SALU IB."""
-    b = RDNA3SQTTTraceBuilder(self.workgroup_waves, _chrono_replay=True)
+    b = RDNA3SQTTTraceBuilder(self.workgroup_waves, _chrono_replay=True, dispatch_waves=self.dispatch_waves)
     for inst, bt, lds_a in self._recorded_waves.get(1, []): b.emit(1, inst, bt, lds_a)
     if 1 in self._finished_waves: b.finish(1)
 
@@ -1468,13 +1472,13 @@ _ASYNC_MEM_TYPES = tuple(t for mod in (ir3, ir4, irc) for name in ('DS', 'SMEM',
 _ADDRESS_AWARE_STORES = {"DS_STORE_B32", "DS_STORE_B64", "DS_STORE_B96", "DS_STORE_B128"}
 _SYNC_ISSUE_QUANTUM = 2
 
-def encode_wave_steps(waves: list[list[tuple[Any, bool|None, list[int]|None]]]) -> bytes:
+def encode_wave_steps(waves: list[list[tuple[Any, bool|None, list[int]|None]]], dispatch_waves: int=0) -> bytes:
   """Encode one workgroup's per-wave (inst, branch_taken, active-lane DS addresses) streams.
 
   Waves are fed to the builder in the order the per-instruction emulator issued them: each wave runs until a barrier, its end, or a
   zero-count wait behind outstanding memory; once every wave is parked, waits and barriers release and resumed waves interleave in
   two-instruction quanta."""
-  builder, n = RDNA3SQTTTraceBuilder(max(1, len(waves))), len(waves)
+  builder, n = RDNA3SQTTTraceBuilder(max(1, len(waves)), dispatch_waves=dispatch_waves), len(waves)
   pos, done, barrier_wait, wait_blocked, pending_async, quantum = [0]*n, [False]*n, [False]*n, [False]*n, [False]*n, [0]*n
   interleave = False
   while not all(done):

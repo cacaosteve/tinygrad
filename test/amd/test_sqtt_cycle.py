@@ -2170,6 +2170,18 @@ class TestSQTTCycleModel(unittest.TestCase):
     load16 = self._getpc_smem_gaps("smem_load_b32", head, [ds_load_b32(vdst=v[2], addr=v[1]), s_waitcnt(simm16=0)], 16)
     self.assertEqual({g[-1] for g in load16.values()}, {31})
 
+  def test_post_smem_lds_penalty_from_dispatch_residency(self):
+    # gfx1100 ATT pkl gemm (1024 one-wave workgroups, ~11 waves per CU): post-SMEM LDS ops pay the 17-cycle penalty like a 16-wave workgroup
+    def store_wait(dispatch_waves:int) -> int:
+      builder = RDNA3SQTTTraceBuilder(1, dispatch_waves=dispatch_waves)
+      for inst in [s_load_b64(s[4:5], s[0:1], soffset=NULL), s_waitcnt(simm16=0), v_lshlrev_b32_e32(v[1], 2, v[0])]: builder.emit(0, inst, None)
+      builder.emit(0, ds_store_b32(addr=v[1], data0=v[0]), None, tuple(range(0, 128, 4)))
+      builder.emit(0, s_waitcnt(simm16=0), None)
+      builder.finish(0)
+      times = [pkt._time for pkt in decode(builder.finalize()) if isinstance(pkt, (INST, VALUINST, IMMEDIATE))]
+      return times[-1] - times[-2]
+    self.assertEqual((store_wait(1), store_wait(1024)), (16, 33))
+
   def test_post_smem_barrier_load_latency(self):
     # post-barrier loads return in 15 cycles up to 3 waves and 16 above, every third SIMD slot 2 cycles later; the barrier releases 14 cycles
     # after the SIMD's last arrival
