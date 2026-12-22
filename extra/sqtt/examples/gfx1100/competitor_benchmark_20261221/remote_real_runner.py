@@ -24,7 +24,7 @@ out = P / f'att-real-kernels-{time.time_ns()}'; out.mkdir()
 result = []
 for idx, k in enumerate(kernels):
   for repeat in (1, 2, 3):
-    capture = out / f"{k['tag']}-{k['name']}-repeat{repeat}"; capture.mkdir()
+    capture = out / f"{idx}-{k['tag']}-{k['name']}-repeat{repeat}"; capture.mkdir()
     cmd = [str(V / 'bin/rocprofv3'), '--log-level', 'warning', '--att', '--att-library-path', str(L), '--att-target-cu', '0',
       '--att-shader-engine-mask', '0x3f', '--att-simd-select', '0', '--att-buffer-size', '67108864', '--att-gpu-index', '0',
       '--kernel-include-regex', k['name'], '-d', str(capture), '--', str(V / 'bin/python'), str(P / 'bench_real_harness.py'), str(kernels_path), str(idx)]

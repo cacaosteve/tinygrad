@@ -1,6 +1,7 @@
 # rocprofv3 ATT capture of rdna3_lds_contention_common cases (3 repeats) on the isolated snapshot; no sudo, profile must stay auto.
 #   harness: profiler-venv/bin/python remote_lds_contention.py run <kind> <waves>
 #   runner:  profiler-venv/bin/python remote_lds_contention.py   -> <out>/lds_contention_captures.pkl
+#   ATT_SIMD=1 traces SIMD1 instead of SIMD0
 import ctypes, json, os, pathlib, pickle, subprocess, sys, time
 import rocm_sdk
 rocm_sdk.initialize_process()
@@ -45,19 +46,21 @@ def runner():
   env = {**os.environ, 'PYTHONPATH': f'{P}:{V / "lib/python3.12/site-packages"}',
          'LD_LIBRARY_PATH': f'{P / "profiler-venv/rocprofiler-compat"}:{L}:{L / "rocprofiler-sdk"}',
          'ROCM_PATH': str(V / 'lib/python3.12/site-packages/_rocm_sdk_core')}
-  check_host(); out = P / f'att-lds-contention-{os.environ.get("LDS_BYTES", "65536")}-{time.time_ns()}'; out.mkdir(); result = {}
+  check_host(); simd = os.environ.get('ATT_SIMD', '0')
+  out = P / f'att-lds-contention-{os.environ.get("LDS_BYTES", "65536")}-simd{simd}-{time.time_ns()}'; out.mkdir(); result = {}
   for kind in KINDS:
     for waves in WAVES:
       case = build_case(kind, waves)
       for repeat in (1, 2, 3):
         capture = out / f'{case.name}-repeat{repeat}'; capture.mkdir()
         cmd = [str(V / 'bin/rocprofv3'), '--log-level', 'warning', '--att', '--att-library-path', str(L), '--att-target-cu', '0',
-               '--att-shader-engine-mask', '0x3f', '--att-simd-select', '0', '--att-buffer-size', '16777216', '--att-gpu-index', '0',
+               '--att-shader-engine-mask', '0x3f', '--att-simd-select', simd, '--att-buffer-size', '16777216', '--att-gpu-index', '0',
                '--kernel-include-regex', f'sqtt_{case.name}', '-d', str(capture), '--', str(V / 'bin/python'), __file__, 'run', kind, str(waves)]
         run = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60)
         (capture / 'rocprof.stdout.log').write_text(run.stdout)
         files = sorted(capture.glob('ui_output*/se*_sm0_sl*_wv*.json'))
-        if run.returncode or not files: raise RuntimeError(f'{case.name} failed rc={run.returncode} waves={len(files)}: {run.stdout[-1500:]}')
+        # SIMD1 may hold none of the workgroup's waves
+        if run.returncode or (not files and simd == '0'): raise RuntimeError(f'{case.name} failed rc={run.returncode} waves={len(files)}: {run.stdout[-1500:]}')
         waves_out = []
         for f in files:
           w = json.loads(f.read_text())['wave']
