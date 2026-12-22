@@ -117,6 +117,19 @@ def _valu_latencies(op: InstOp) -> tuple[int, int, int]:
   if op.name.startswith("VALUB_"): return duration, duration, duration
   return duration, 1, 1
 
+# Nominal gfx1100 cold-miss latencies (ATT kernarg loads and first global loads vary ~600-1500 cycles); not cycle-exact, but a wait
+# on them hides the issue spacing rules behind it as it does on hardware.
+_SMEM_LATENCY, _VMEM_LOAD_LATENCY = 1000, 600
+# gfx1100 ATT wave launch, cycles from the workgroup's first issue per SIMD and slot (SIMD0 measured by the LDS launch controls,
+# SIMD1 from PR #19670). A wave's first LDS op pays _LDS_LAUNCH_PENALTY when the workgroup's last wave launches less than 4 (store)
+# or 5 (other) cycles before the op issues; LDS ops after an SMEM wait or a barrier never see it.
+_WAVE_LAUNCH = ((0, 4, 14, 22, 32, 44, 52, 62, 72, 80, 86, 94, 102, 113, 120, 128),
+                (6, 12, 18, 30, 38, 50, 58, 69, 76, 84, 92, 100, 108, 114, 125, 132))
+_LDS_LAUNCH_PENALTY = 17
+# gfx1100 ATT (LDS barrier controls, arrival spacing as in PR #19670): after LDS work, a SIMD accepts barrier arrivals 7 cycles apart
+# and the barrier releases this long after the workgroup's last arrival, both in the launch frame
+_BARRIER_ARRIVAL_GAP, _BARRIER_RELEASE = 7, 12
+
 # gfx1100 ATT isolated-operation measurements, cycles until a following zero-count S_WAITCNT.
 _LDS_LGKM_ISOLATED = {"DS_SWIZZLE_B32": 14, "DS_ADD_U32": 16, "DS_STORE_ADDTID_B32": 14, "DS_STORE_B32": 16, "DS_STORE_B64": 18,
                       "DS_STORE_B96": 21, "DS_STORE_B128": 22, "DS_STORE_2ADDR_B32": 18, "DS_STORE_2ADDR_B64": 22,
@@ -257,6 +270,8 @@ class _TraceInfo:
   writes_exec_latency: int|None = None
   lgkm_latency: int|None = None
   wait_lgkm: bool = False
+  wait_lgkm_count: int|None = None
+  wait_vm_count: int|None = None
   wait_lgkm_extra: int = 0
   immediate_delay: int = 0
   barrier: bool = False
@@ -343,6 +358,8 @@ class _WaveState:
   vcc_ready: int = 2
   exec_ready: int = 2
   lgkm_ready: int = 2
+  lds_completions: list[int] = field(default_factory=list)
+  vm_completions: list[int] = field(default_factory=list)
   pending_direct_store: bool = False
   immediate_ready: int = 0
   salu_exec_ready: int = 2
@@ -356,9 +373,14 @@ class _WaveState:
   sgpr_valu_read_ready: int = 0
   trans_warm: bool = False
   had_lds: bool = False
+  first_issue: int|None = None
+  barrier_count: int = 0
+  barrier_wait: int|None = None
   last_time: int = 1
   vgpr_ready: dict[int, int] = field(default_factory=dict)
   vgpr_lds_ready: dict[int, int] = field(default_factory=dict)
+  vgpr_vmem_ready: dict[int, int] = field(default_factory=dict)
+  vmem_read_free: int = 0
   vgpr_lds_pending: dict[int, bool] = field(default_factory=dict)
   vgpr_exec_ready: dict[int, int] = field(default_factory=dict)
   vgpr_forward_ready: dict[int, int] = field(default_factory=dict)
@@ -415,6 +437,8 @@ class _SALUExecRecord:
 class RDNA3SQTTTraceBuilder:
   def __init__(self, workgroup_waves: int=1, _chrono_replay: bool=False):
     self.events: list[_PacketEvent] = []
+    self.barrier_arrivals: dict[int, list[int]] = {}
+    self.barrier_simd_arrivals: dict[tuple[int, int], list[int]] = {}
     self.waves: dict[int, _WaveState] = {}
     self.started: set[int] = set()
     self.active_wave_id: int|None = None
@@ -481,6 +505,44 @@ class RDNA3SQTTTraceBuilder:
     return issue not in slots[pipe] and issue not in slots["shared"]
 
   def _traced_wave(self, wave_id: int) -> bool: return wave_id % _CU_SIMDS == self.selected_simd
+
+  @staticmethod
+  def _mem_operand_ready(st: _WaveState, info: _TraceInfo, inst) -> int:
+    # gfx1100 ATT (real gemm/elementwise kernels): a VMEM op issues 17 cycles after the wave's last VALU and reads VALU-produced store
+    # data one cycle later; a VALU after VMEM issue waits for the VMEM VGPR reads (2 cycles per op) plus 6.
+    if info.pipe == "vmem":
+      data = _vgpr_offsets(getattr(inst, "data", None))
+      return max([st.vgpr_vmem_ready.get(r, 0) + 1 for r in data] + [st.last_valu_issue + 17 if st.valu_exec_history else 0])
+    if info.pipe == "valu" and st.vmem_read_free: return st.vmem_read_free + 6
+    return 0
+
+  @staticmethod
+  def _wave_launch(wave_id: int) -> int: return _WAVE_LAUNCH[wave_id % _CU_SIMDS][min(wave_id // _CU_SIMDS, 15)]
+
+  def _barrier_arrival_ready(self, st: _WaveState, wave_id: int) -> int:
+    if not (prior := self.barrier_simd_arrivals.get((st.barrier_count, wave_id % _CU_SIMDS))): return 0
+    return max(prior) + _BARRIER_ARRIVAL_GAP - self._wave_launch(wave_id) + (st.first_issue or 0)
+
+  def _barrier_ready(self, st: _WaveState, wave_id: int) -> int:
+    if st.barrier_wait is None or len(arrivals := self.barrier_arrivals.get(st.barrier_wait, [])) < self.workgroup_waves: return 0
+    st.barrier_wait = None
+    return max(arrivals) + _BARRIER_RELEASE - self._wave_launch(wave_id) + (st.first_issue or 0)
+
+  def _lds_launch_penalty(self, wave_offset: int, op_name: str) -> int:
+    if self.workgroup_waves <= 1: return 0
+    launch_end = max(self._wave_launch(w) for w in range(self.workgroup_waves))
+    return _LDS_LAUNCH_PENALTY if launch_end > wave_offset - (4 if op_name.startswith("DS_STORE") else 5) else 0
+
+  @staticmethod
+  def _vm_count_ready(st: _WaveState, count: int|None) -> int:
+    if count is None or len(st.vm_completions) <= count: return 0
+    return max(st.vm_completions[:len(st.vm_completions) - count])
+
+  @staticmethod
+  def _lgkm_count_ready(st: _WaveState, count: int|None) -> int:
+    # LDS returns in order: S_WAITCNT lgkmcnt(N) waits for every outstanding LDS op except the newest N.
+    if count is None or len(st.lds_completions) <= count: return 0
+    return max(st.lds_completions[:len(st.lds_completions) - count])
 
   @staticmethod
   def _delay_ready(st: _WaveState, dep: int) -> int:
@@ -627,9 +689,12 @@ class RDNA3SQTTTraceBuilder:
     if issubclass(inst_type, _SOPP):
       if inst_op in _SOPP_SKIP: return _TraceInfo(None)
       if inst_op in _SOPP_IMMEDIATE:
-        waits_lgkm = inst_op in {SOPPOp3.S_WAITCNT.value, SOPPOp3.S_WAIT_IDLE.value} and getattr(inst, "simm16", 0) == 0
-        immediate_delay = (getattr(inst, "simm16", 0) & 0xF) if inst_op == SOPPOp3.S_NOP.value else 0
+        simm16 = getattr(inst, "simm16", 0)
+        lgkm_count, vm_count = ((simm16 >> 4) & 0x3F, (simm16 >> 10) & 0x3F) if inst_op == SOPPOp3.S_WAITCNT.value else (0x3F, 0x3F)
+        waits_lgkm = (inst_op == SOPPOp3.S_WAIT_IDLE.value and simm16 == 0) or (inst_op == SOPPOp3.S_WAITCNT.value and lgkm_count == 0)
+        immediate_delay = (simm16 & 0xF) if inst_op == SOPPOp3.S_NOP.value else 0
         return _TraceInfo(IMMEDIATE, wait_lgkm=waits_lgkm, wait_lgkm_extra=1 if inst_op == SOPPOp3.S_WAIT_IDLE.value and waits_lgkm else 0,
+                          wait_lgkm_count=lgkm_count if 0 < lgkm_count < 0x3F else None, wait_vm_count=vm_count if vm_count < 0x3F else None,
                           immediate_delay=immediate_delay, nop=inst_op == SOPPOp3.S_NOP.value)
       if inst_op in _SOPP_BARRIER:
         if self.workgroup_waves <= 1: return _TraceInfo(IMMEDIATE)
@@ -646,7 +711,8 @@ class RDNA3SQTTTraceBuilder:
                         exec_latency=2, forward_latency=2, writes_scc_latency=_scc_compare_latency(inst, op_name))
     if issubclass(inst_type, _SALU):
       if op_name == "S_WAITCNT_LGKMCNT":
-        return _TraceInfo(IMMEDIATE, wait_lgkm=getattr(inst, "simm16", 0) == 0)
+        count = getattr(inst, "simm16", 0) & 0x3F
+        return _TraceInfo(IMMEDIATE, wait_lgkm=count == 0, wait_lgkm_count=count if 0 < count < 0x3F else None)
       if op_name == "S_CALL_B64":
         return _TraceInfo(INST, {"op": InstOp.CALL}, pipe="control", exec_cls=ALUEXEC, exec_kwargs={"src": AluSrc.SALU},
                           issue_latency=28, exec_latency=2)
@@ -738,7 +804,8 @@ class RDNA3SQTTTraceBuilder:
                     [st.sgpr_ready.get(r, 0) for r in src_sgprs] +
                     ([] if info.reads_scc_delay is None else [st.scc_ready + info.reads_scc_delay]) +
                     ([st.vcc_ready] if info.reads_vcc else []) + ([st.exec_ready] if info.reads_exec else []) +
-                    ([st.lgkm_ready + info.wait_lgkm_extra] if info.wait_lgkm else []) + [0])
+                    ([st.lgkm_ready + info.wait_lgkm_extra] if info.wait_lgkm else []) + [self._lgkm_count_ready(st, info.wait_lgkm_count)] +
+                    [self._mem_operand_ready(st, info, inst), self._vm_count_ready(st, info.wait_vm_count)])
     pipe_ready = getattr(st, f"{info.pipe}_ready") if info.pipe else 0
     if info.trans_pipe: pipe_ready = max(pipe_ready, st.trans_ready)
     immediate_ready = st.immediate_ready + info.immediate_delay if info.pkt_cls == IMMEDIATE and st.immediate_ready else 0
@@ -756,8 +823,10 @@ class RDNA3SQTTTraceBuilder:
     getreg_after_valu_ready = st.last_valu_issue + 16 if has_valu_after_getreg else 0
     mul_add_dep = op_name == "V_ADD_NC_U32_E32" and st.last_valu_op == "V_MUL_LO_U32" and bool(src_vgprs & st.last_valu_dst)
     mul_add_issue_ready = st.last_valu_issue + 4 if mul_add_dep else 0
+    barrier_ready = self._barrier_ready(st, wave_id)
+    if info.barrier and st.had_lds: barrier_ready = max(barrier_ready, self._barrier_arrival_ready(st, wave_id))
     candidate = max(st.issue, pipe_ready, src_ready, immediate_ready, delay_ready, getreg_ready, getreg_after_valu_ready,
-                    mul_add_issue_ready, self.wave_start_time.get(wave_id, 0) + 3)
+                    mul_add_issue_ready, barrier_ready, self.wave_start_time.get(wave_id, 0) + 3)
     available = [t for t in self.issue_gaps[simd] if t >= candidate and self._issue_slot_available(simd, t, issue_pipe)]
     wave_index = wave_id // _CU_SIMDS
     prior_lds_wave = self.workgroup_waves > 1 and any((simd, earlier) in self.lds_wave_issued for earlier in range(wave_index))
@@ -765,7 +834,8 @@ class RDNA3SQTTTraceBuilder:
     default_issue_ready = self.issue_ready[simd] if issue_pipe == "shared" else self.pipe_issue_ready[simd][issue_pipe]
     issue_ready = 0 if prior_lds_wave or getreg_wave_backfill else default_issue_ready
     base_issue = min(available) if fill_gap and available else max(st.issue, issue_ready, pipe_ready, src_ready, immediate_ready,
-                                                                   delay_ready, getreg_ready, getreg_after_valu_ready, mul_add_issue_ready)
+                                                                   delay_ready, getreg_ready, getreg_after_valu_ready, mul_add_issue_ready,
+                                                                   barrier_ready)
     salu_alu = info.pipe == "salu" and info.exec_cls is ALUEXEC and info.exec_kwargs.get("src") == AluSrc.SALU
     if salu_alu and not getreg_wave_backfill: base_issue = self.salu_ib[simd].issue_ready(base_issue)
     valu_chains: frozenset[int]|None = None
@@ -861,6 +931,11 @@ class RDNA3SQTTTraceBuilder:
         same_cycle_forward_regs = {r for r in src_vgprs if st.vgpr_exec_ready.get(r) == issue}
         warm_valu_regs = st.valu_read_regs | recent_valu_regs | repeated_source_forward_regs | trans_forward_regs | same_cycle_forward_regs
         if not info.trans and src_vgprs and any(5 <= dep <= 7 for dep in active_delays): latency = 8
+        # gfx1100 ATT (real reduce kernels): a VALU held by S_DELAY_ALU VALU_DEP reads its forwarded operand without the VGPR read penalty.
+        elif not info.trans and not info.trans_pipe and src_vgprs and any(1 <= dep <= 4 for dep in active_delays): latency = info.exec_latency
+        # Past wave startup the operand read penalty is gone too (any threshold in 64..256 scores the same on real kernels; 32 breaks the
+        # startup controls).
+        elif not info.trans and not info.trans_pipe and src_vgprs and issue - self.wave_start_time.get(wave_id, 0) > 64: latency = info.exec_latency
         elif not info.trans and any(st.vgpr_lds_pending.get(r, False) for r in src_vgprs): latency = 8
         elif info.trans and st.trans_warm: latency = 7
         elif info.trans and trans_read_warm: latency = 7 if src_vgprs & warm_valu_regs else 8
@@ -924,6 +999,10 @@ class RDNA3SQTTTraceBuilder:
     exec_kwargs = {"src": MemSrc.LDS_ALT} if not traced and info.pipe == "lds" else info.exec_kwargs
     exec_event = self._add(exec_time, info.exec_cls, **exec_kwargs) if info.exec_cls is not None and (traced or info.pipe == "lds") else None
     if info.barrier and traced: self._add(issue + 1, WAVERDY, mask=1 << wave)
+    if info.barrier and st.had_lds:
+      self.barrier_arrivals.setdefault(st.barrier_count, []).append(issue - (st.first_issue or 0) + self._wave_launch(wave_id))
+      self.barrier_simd_arrivals.setdefault((st.barrier_count, simd), []).append(self.barrier_arrivals[st.barrier_count][-1])
+      st.barrier_wait, st.barrier_count = st.barrier_count, st.barrier_count + 1
 
     if info.pipe:
       setattr(st, f"{info.pipe}_ready", issue + info.issue_latency)
@@ -952,8 +1031,10 @@ class RDNA3SQTTTraceBuilder:
         if info.trans: st.vgpr_trans_issue_ready[reg] = issue + 5
         st.vgpr_producer_shiftable[reg] = producer_shiftable
         st.vgpr_read_after_write[reg] = False
-      if info.pipe == "valu": st.vgpr_valu_issue[reg] = issue
-      else: st.vgpr_valu_issue.pop(reg, None)
+      if info.pipe == "valu": st.vgpr_valu_issue[reg], st.vgpr_vmem_ready[reg] = issue, issue + 17
+      else:
+        st.vgpr_valu_issue.pop(reg, None)
+        st.vgpr_vmem_ready.pop(reg, None)
       if info.pipe == "valu":
         # A directly chained V_MUL_LO_U32 -> V_ADD_NC_U32 feeds LDS after its 4-cycle issue interval;
         # the cold first-VALU case adds one cycle. Multiwave ATT adds a store issue offset per selected wave slot.
@@ -962,6 +1043,8 @@ class RDNA3SQTTTraceBuilder:
           st.vgpr_lds_ready[reg] = issue + (5 if len(st.valu_exec_history) == 1 else 4)
         elif mul_add_dep:
           st.vgpr_lds_ready[reg] = exec_time + 12 + 4 * wave_index
+        # Past wave startup (ATT real kernels, SMEM-prefixed LDS controls) LDS reads a VALU result 18 cycles after the VALU issue.
+        elif issue - self.wave_start_time.get(wave_id, 0) > 64: st.vgpr_lds_ready[reg] = max(exec_time + 9, issue + 18)
         else: st.vgpr_lds_ready[reg] = exec_time + 9
       st.vgpr_lds_pending[reg] = lds_pending
     for reg in dst_sgprs:
@@ -972,8 +1055,14 @@ class RDNA3SQTTTraceBuilder:
       st.scc_branch_nottaken_delay = 0 if isinstance(inst, ir3.SOPK) and _op_name(inst).startswith("S_CMPK") else 1
     if info.writes_vcc_latency is not None: st.vcc_ready = issue + info.writes_vcc_latency
     if info.writes_exec_latency is not None: st.exec_ready = issue + info.writes_exec_latency
+    if info.pipe == "vmem":
+      st.vmem_read_free = max(st.vmem_read_free, issue) + 2
+      if "LOAD" in _op_name(inst): st.vm_completions = st.vm_completions[-63:] + [issue + _VMEM_LOAD_LATENCY]
+    if info.kwargs.get("op") == InstOp.SMEM_RD: st.lgkm_ready = max(st.lgkm_ready, issue + _SMEM_LATENCY)
     if info.pipe == "lds":
       self.lds_wave_issued.add((simd, wave_id // _CU_SIMDS))
+      launch_penalty = 0 if st.had_lds else self._lds_launch_penalty(issue - (issue if st.first_issue is None else st.first_issue),
+                                                                                  _op_name(inst))
       st.had_lds = True
       op = info.kwargs.get("op")
       if isinstance(op, InstOp):
@@ -993,12 +1082,14 @@ class RDNA3SQTTTraceBuilder:
             bank_penalty = (23 if earlier_wave_conflict else 0) + (max(0, 15 - bank_span) if conflict else 0)
           key = (simd, wave_index)
           self.lds_wave_store_conflict[key] = self.lds_wave_store_conflict.get(key, False) or conflict
-          latency = _LDS_LGKM_ISOLATED[op_name] + bank_penalty
+          latency = _LDS_LGKM_ISOLATED[op_name] + bank_penalty + launch_penalty
           # A later direct store replaces the same-wave store completion point; it can overlap the previous store.
           st.lgkm_ready = issue + latency if pending and st.pending_direct_store else max(st.lgkm_ready, issue + latency)
+          st.lds_completions = st.lds_completions[-63:] + [issue + latency]
         else:
-          latency = info.lgkm_latency if info.lgkm_latency is not None else _lds_lgkm_latency(op, pending, op_name)
+          latency = (info.lgkm_latency if info.lgkm_latency is not None else _lds_lgkm_latency(op, pending, op_name)) + launch_penalty
           st.lgkm_ready = max(st.lgkm_ready, issue + latency)
+          st.lds_completions = st.lds_completions[-63:] + [issue + latency]
         st.pending_direct_store = address_aware_store
     if info.pipe == "valu" and info.exec_cls is not None:
       st.valu_read_order_warm |= order_read_warm
@@ -1059,6 +1150,7 @@ class RDNA3SQTTTraceBuilder:
     self.wave_has_instruction.add(wave_id)
     self.issue_ready[simd] = max(self.issue_ready[simd], issue + 1)
     self.pipe_issue_ready[simd][issue_pipe] = max(self.pipe_issue_ready[simd][issue_pipe], issue + 1)
+    if st.first_issue is None: st.first_issue = issue
     st.issue, st.last_time = issue + info.issue_latency, max(st.last_time, exec_time, ready)
     if is_getreg: st.last_getreg_issue = issue
 
@@ -1127,7 +1219,8 @@ class RDNA3SQTTTraceBuilder:
                         [st.sgpr_ready.get(r, 0) for r in src_sgprs] + [valu_sgpr_exec_ready] +
                         ([] if info.reads_scc_delay is None else [st.scc_ready + info.reads_scc_delay]) +
                         ([st.vcc_ready] if info.reads_vcc else []) + ([st.exec_ready] if info.reads_exec else []) +
-                        ([st.lgkm_ready + info.wait_lgkm_extra] if info.wait_lgkm else []) + [0])
+                        ([st.lgkm_ready + info.wait_lgkm_extra] if info.wait_lgkm else []) + [b._lgkm_count_ready(st, info.wait_lgkm_count)] +
+                        [b._mem_operand_ready(st, info, inst), b._vm_count_ready(st, info.wait_vm_count)])
         pipe_ready = getattr(st, f"{info.pipe}_ready") if info.pipe else 0
         if info.trans_pipe: pipe_ready = max(pipe_ready, st.trans_ready)
         immediate_ready = st.immediate_ready + info.immediate_delay if info.pkt_cls == IMMEDIATE and st.immediate_ready else 0

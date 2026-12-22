@@ -296,6 +296,12 @@ def _timed_events(events: Iterable[NormalizedSQTTEvent]) -> list[NormalizedSQTTE
   ret = [e for e in events if e.kind in {"INST", "VALUINST", "IMMEDIATE", "ALUEXEC", "VMEMEXEC"}]
   return _rebase(ret)
 
+def _wave_issue_gaps(case: TraceCase, args_ptr: int=0) -> dict[int, list[int]]:
+  issues: dict[int, list[int]] = {}
+  for e in _instruction_events(_run_mock_trace(case, args_ptr)):
+    if e.wave is not None: issues.setdefault(e.wave, []).append(e.time)
+  return {w: [b - a for a, b in zip(t, t[1:])] for w, t in issues.items()}
+
 def _normalize_exec_start(events: list[NormalizedSQTTEvent]) -> list[NormalizedSQTTEvent]:
   base = next((e.time for e in events if e.kind in {"ALUEXEC", "VMEMEXEC"}), 0)
   return [NormalizedSQTTEvent(e.time - base if e.kind in {"ALUEXEC", "VMEMEXEC"} else e.time, e.kind, e.wave, e.pc, e.op) for e in events]
@@ -2019,6 +2025,56 @@ class TestSQTTCycleModel(unittest.TestCase):
            if event.wave is not None and event.kind in {"INST", "VALUINST", "IMMEDIATE"}]
     self.assertEqual(got, [(0, "VALUINST", 0), (1, "VALUINST", 4), (0, "INST", 15), (1, "INST", 19),
                            (0, "IMMEDIATE", 31), (1, "IMMEDIATE", 35)])
+
+  # gfx1100 rocprofv3 ATT controls (extra/sqtt/examples/gfx1100/att_lds_contention_*_20261221), identical across 3 repeats.
+  _LDS_STORE = [v_lshlrev_b32_e32(v[1], 2, v[0]), ds_store_b32(addr=v[1], data0=v[0]), s_waitcnt(simm16=0), s_endpgm()]
+  _LDS_LOAD = [v_lshlrev_b32_e32(v[1], 2, v[0]), ds_load_b32(vdst=v[2], addr=v[1]), s_waitcnt(simm16=0), s_endpgm()]
+
+  def test_lds_launch_window_penalty(self):
+    # each wave's first LDS op pays 17 cycles while the workgroup's last wave is still launching
+    for name, body, waves, gap in [("store_w4", self._LDS_STORE, 4, 16), ("store_w5", self._LDS_STORE, 5, 16),
+                                   ("store_w8", self._LDS_STORE, 8, 33), ("load_w4", self._LDS_LOAD, 4, 14), ("load_w5", self._LDS_LOAD, 5, 31)]:
+      with self.subTest(name=name):
+        gaps = _wave_issue_gaps(TraceCase(f"lds_launch_{name}", body, local_size=32 * waves))
+        self.assertEqual({w: g[1] for w, g in gaps.items()}, {w: gap for w in gaps})
+
+  def test_lds_after_smem_wait_skips_launch_penalty(self):
+    smem = [s_getpc_b64(s[2:3]), s_load_b64(sdata=s[4:5], sbase=s[2:3], offset=0), s_waitcnt(simm16=0)]
+    gaps = _wave_issue_gaps(TraceCase("lds_launch_after_smem", smem + self._LDS_STORE, local_size=256))
+    # past wave startup the store still reads its VALU address 18 cycles after the VALU issue
+    self.assertEqual(gaps[0][-2:], [18, 16])
+
+  def test_barrier_release_after_lds(self):
+    # SIMD0 arrivals are accepted 7 cycles apart and release 12 cycles after the last arrival in launch order
+    case = TraceCase("lds_barrier_release_w4", [v_lshlrev_b32_e32(v[1], 2, v[0]), ds_store_b32(addr=v[1], data0=v[0]), s_waitcnt(simm16=0),
+                                                s_barrier(), ds_load_b32(vdst=v[2], addr=v[1]), s_waitcnt(simm16=0), s_endpgm()], local_size=128)
+    gaps = _wave_issue_gaps(case)
+    self.assertEqual((gaps[0][2:4], gaps[1][2:4]), ([1, 25], [4, 19]))
+
+  def test_partial_lgkmcnt_waits_for_older_lds(self):
+    case = TraceCase("partial_lgkmcnt", [v_lshlrev_b32_e32(v[1], 2, v[0]), ds_load_b32(vdst=v[2], addr=v[1]), ds_load_b128(vdst=v[4:7], addr=v[1]),
+                                         s_waitcnt_lgkmcnt(sdst=NULL, simm16=1), s_waitcnt_lgkmcnt(sdst=NULL, simm16=0), s_endpgm()], local_size=32)
+    gaps = _wave_issue_gaps(case)[0]
+    # lgkmcnt(1) returns with the first ds_load_b32 (14 cycles), not the later ds_load_b128
+    self.assertEqual(gaps[1] + gaps[2], 14)
+    self.assertGreater(gaps[3], 0)
+
+  def test_valu_dep_delay_forwards(self):
+    # gfx1100 ATT reduce kernels: a dependent VALU behind S_DELAY_ALU VALU_DEP_1 issues 5 cycles after its producer
+    case = TraceCase("valu_dep_forward", [v_mov_b32_e32(v[1], 1), v_add_f32_e32(v[2], v[1], v[1]), s_delay_alu(1), v_add_f32_e32(v[3], v[2], v[2]),
+                                          s_delay_alu(1), v_add_f32_e32(v[4], v[3], v[3]), s_endpgm()], local_size=32)
+    self.assertEqual(_wave_issue_gaps(case)[0][-1], 5)
+
+  def test_vmem_valu_spacing(self):
+    # gfx1100 ATT gemm/elementwise kernels: VMEM storing VALU data issues 18 cycles after the VALU; a VALU after VMEM waits for the
+    # VMEM VGPR reads (2 cycles per op) plus 6
+    buf = (ctypes.c_uint32 * 64)()
+    args = (ctypes.c_uint64 * 1)(ctypes.addressof(buf))
+    case = TraceCase("vmem_valu_spacing", [s_load_b64(s[0:1], s[0:1], soffset=NULL), s_waitcnt_lgkmcnt(sdst=NULL, simm16=0),
+                                           v_mov_b32_e32(v[2], 0), v_mov_b32_e32(v[1], 7), global_store_b32(addr=v[2], data=v[1], saddr=s[0:1]),
+                                           global_store_b32(addr=v[2], data=v[2], saddr=s[0:1]), v_add_nc_u32_e32(v[3], 1, v[3]), s_endpgm()],
+                     local_size=32)
+    self.assertEqual(_wave_issue_gaps(case, ctypes.addressof(args))[0][-3:], [18, 1, 9])
 
 @unittest.skipUnless(getenv("SQTT_CYCLE_HW", 0), "set SQTT_CYCLE_HW=1 to run hardware SQTT cycle comparisons")
 class TestSQTTHardwareCycle(unittest.TestCase):
